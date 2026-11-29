@@ -1723,13 +1723,15 @@ body,
 }
 
 .beast2d-music-tracker {
-  display: flex;
-  flex-direction: column;
-  gap: calc(1px * var(--beast-scale));
+  display: grid;
+  grid-template-rows: auto repeat(16, minmax(0, 1fr));
+  row-gap: calc(1px * var(--beast-scale));
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
   min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .beast2d-music-tracker-head {
@@ -1737,7 +1739,7 @@ body,
   grid-template-columns: calc(24px * var(--beast-scale)) 1fr;
   gap: calc(2px * var(--beast-scale));
   align-items: stretch;
-  flex: 0 0 auto;
+  min-height: 0;
 }
 
 .beast2d-music-tracker-row {
@@ -1745,17 +1747,22 @@ body,
   grid-template-columns: calc(24px * var(--beast-scale)) 1fr;
   gap: calc(2px * var(--beast-scale));
   align-items: stretch;
-  flex: 1 1 0;
   min-height: 0;
+  max-height: 100%;
+  box-sizing: border-box;
 }
 
 .beast2d-music-step-label {
-  font-size: calc(9px * var(--beast-scale));
+  font-size: var(--music-step-label-font-size, calc(9px * var(--beast-scale)));
+  line-height: 1;
   color: #f4ead2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   padding-right: calc(2px * var(--beast-scale));
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
 }
 
 .beast2d-music-tracker-cols {
@@ -1796,24 +1803,29 @@ body,
 
 .beast2d-music-tracker-row.is-playing-row,
 .beast2d-music-tracker-row.is-selected-row {
-  outline: calc(2px * var(--beast-scale)) solid #f1c766;
+  outline: calc(1px * var(--beast-scale)) solid #f1c766;
   outline-offset: -1px;
 }
 
 .beast2d-music-cell {
   box-sizing: border-box;
   font: inherit;
-  padding: calc(1px * var(--beast-scale));
+  padding: 0;
   margin: 0;
   border: calc(1px * var(--beast-scale)) solid #1f1424;
   background: #3b2e3f;
   color: #f4ead2;
   font-size: var(--music-cell-font-size, 9px);
-  line-height: 1.1;
+  line-height: 1;
   cursor: pointer;
   min-height: 0;
   height: 100%;
+  max-height: 100%;
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
 }
 
 .beast2d-music-cell.is-on {
@@ -1837,7 +1849,7 @@ body,
 }
 
 .beast2d-music-cell.is-selected {
-  box-shadow: inset 0 0 0 calc(2px * var(--beast-scale)) #f1c766;
+  box-shadow: inset 0 0 0 var(--music-cell-inset, calc(1px * var(--beast-scale))) #f1c766;
 }
 
 .beast2d-editor-column-music .beast2d-music .beast2d-sfx-transport-btn {

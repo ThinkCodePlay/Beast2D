@@ -1,3 +1,4 @@
+import { MUSIC_STEPS } from "../../core/music/channels";
 import { PRESET_SPRITE_H, PRESET_SPRITE_W } from "../sfx/presetSprites";
 
 function fitIntegerScale(native: number, chrome: number, limitPx: number): number {
@@ -10,10 +11,10 @@ function fitIntegerScale(native: number, chrome: number, limitPx: number): numbe
 const PIANO_KEY_COUNT = 25;
 const CHAIN_BUTTON_COUNT = 9;
 const CHAIN_BAR_GAPS = 9;
-const TRACKER_ROWS = 16;
+const SELECTED_INSET_PX = 1;
 const TRACKER_NOTE_GLYPHS = 4;
 const NOTE_SAMPLES = ["D-#1", "C-5"] as const;
-const CELL_LINE_HEIGHT = 1.1;
+const CELL_LINE_HEIGHT = 1;
 
 let measureCanvas: HTMLCanvasElement | null = null;
 const fontsResync = new WeakMap<HTMLElement, { body?: HTMLElement; hooked: boolean }>();
@@ -141,17 +142,24 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   const colGap = 2 * chrome;
   const colsW = wsW > stepCol ? wsW - stepCol - colGap : 0;
   const colW = colsW > 0 ? (colsW - 3 * colGap) / 4 : 0;
-  const cellChrome = 2 * (1 * chrome + 1 * chrome);
-  const cellInner = Math.max(0, colW - cellChrome);
 
-  const trackerH = tracker?.clientHeight ?? 0;
-  const headH = trackerHead?.clientHeight ?? 0;
-  const rowGap = 1 * chrome;
-  const rowH =
-    trackerH > headH ? (trackerH - headH - (TRACKER_ROWS - 1) * rowGap) / TRACKER_ROWS : 0;
-  const rowInner = Math.max(0, rowH - cellChrome);
+  const sampleRow = tracker?.querySelector<HTMLElement>(".beast2d-music-tracker-row");
+  let rowH = sampleRow?.clientHeight ?? 0;
+  if (rowH <= 0) {
+    const trackerH = tracker?.clientHeight ?? 0;
+    const headH = trackerHead?.clientHeight ?? 0;
+    const rowGap = 1 * chrome;
+    const rowArea = trackerH > headH ? trackerH - headH - MUSIC_STEPS * rowGap : 0;
+    rowH = rowArea > 0 ? Math.floor(rowArea / MUSIC_STEPS) : 0;
+  }
+  const cellBorder = 1 * chrome;
+  const cellPad = 0;
+  const inset = SELECTED_INSET_PX * chrome;
+  const textInnerW = Math.max(0, colW - 2 * (cellBorder + cellPad) - inset);
+  const textInnerH = Math.max(0, rowH - 2 * (cellBorder + cellPad) - inset);
+  const stepLabelFont = rowH > 0 ? Math.min(9 * chrome, Math.max(6, Math.floor(rowH * 0.6))) : 6;
 
-  const cellFont = trackerCellFontSize(cellInner, rowInner);
+  const cellFont = trackerCellFontSize(textInnerW, textInnerH);
 
   const bodyH = bodyEl?.clientHeight ?? 0;
   const pianoGap = 1 * chrome * (PIANO_KEY_COUNT - 1);
@@ -168,6 +176,8 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   machine.style.setProperty("--music-song-label-w", `${songLabelW}px`);
   machine.style.setProperty("--music-chain-gap", `${chainGap}px`);
   machine.style.setProperty("--music-chain-btn-w", `${chainBtnW}px`);
+  machine.style.setProperty("--music-step-label-font-size", `${stepLabelFont}px`);
   machine.style.setProperty("--music-cell-font-size", `${cellFont}px`);
+  machine.style.setProperty("--music-cell-inset", `${inset}px`);
   machine.style.setProperty("--music-piano-octave-font-size", `${octaveFont}px`);
 }
