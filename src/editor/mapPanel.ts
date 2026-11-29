@@ -2,11 +2,10 @@ import { el, pressable } from "./sfx/buildDom";
 import { syncSfxBoardMetrics } from "./sfx/syncSfxBoardMetrics";
 import { PRESET_SPRITE_W } from "./sfx/presetSprites";
 import { paintMapPreview, paintSheetPreview } from "./map/mapPaint";
+import { measureMapFitZoom, measureSheetTileZoom } from "./map/stageMeasure";
 import {
   clampMapZoom,
   createMapDoc,
-  fitMapZoom,
-  fitSheetTileZoom,
   maxTileIndex,
   paintMapCell,
   parseMapFile,
@@ -138,22 +137,12 @@ export function mountMapDisk(): MapDisk {
   }
 
   function measureFitZoom(): number {
-    const pad =
-      Number.parseFloat(getComputedStyle(mapStage).getPropertyValue("padding-left").replace("px", "")) +
-      Number.parseFloat(getComputedStyle(mapStage).getPropertyValue("padding-right").replace("px", ""));
-    const innerW = Math.max(0, mapStage.clientWidth - pad);
-    const innerH = Math.max(0, mapStage.clientHeight - pad);
-    return fitMapZoom(innerW, innerH);
+    return measureMapFitZoom(mapStage);
   }
 
   function measureSheetZoom(): number {
     if (!sheetSize) return 1;
-    const pad =
-      Number.parseFloat(getComputedStyle(sheetStage).getPropertyValue("padding-left").replace("px", "")) +
-      Number.parseFloat(getComputedStyle(sheetStage).getPropertyValue("padding-right").replace("px", ""));
-    const innerW = Math.max(0, sheetStage.clientWidth - pad);
-    const innerH = Math.max(0, sheetStage.clientHeight - pad);
-    return fitSheetTileZoom(innerW, innerH, sheetSize);
+    return measureSheetTileZoom(sheetStage, sheetSize);
   }
 
   function applyZoomFit(): void {

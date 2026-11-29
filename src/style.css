@@ -1583,6 +1583,13 @@ body,
   min-height: calc(16px * var(--beast-scale));
 }
 
+.beast2d-map.beast2d-sfx {
+  --map-gap: calc(2px * var(--beast-scale));
+  --map-pad: calc(4px * var(--beast-scale));
+  gap: var(--map-gap);
+  padding: var(--map-pad);
+}
+
 .beast2d-map[hidden] {
   display: none !important;
 }
@@ -1621,11 +1628,11 @@ body,
   align-items: center;
   justify-content: center;
   min-height: 0;
-  max-height: 40%;
+  max-height: min(22%, calc(28px * var(--beast-scale)));
   background: #3b2e3f;
   border: calc(2px * var(--beast-scale)) solid #1f1424;
   box-shadow: inset calc(2px * var(--beast-scale)) calc(2px * var(--beast-scale)) 0 #746678;
-  padding: var(--sfx-pad);
+  padding: var(--map-pad);
   overflow: hidden;
 }
 
@@ -1655,7 +1662,7 @@ body,
   background: #3b2e3f;
   border: calc(2px * var(--beast-scale)) solid #1f1424;
   box-shadow: inset calc(2px * var(--beast-scale)) calc(2px * var(--beast-scale)) 0 #746678;
-  padding: var(--sfx-pad);
+  padding: var(--map-pad);
   overflow: hidden;
 }
 
@@ -1677,9 +1684,9 @@ body,
 .beast2d-map-coords {
   flex: 0 0 auto;
   font-family: "Monogram", ui-monospace, monospace;
-  font-size: calc(16px * var(--beast-scale));
-  line-height: calc(16px * var(--beast-scale));
+  font-size: calc(14px * var(--beast-scale));
+  line-height: calc(14px * var(--beast-scale));
   color: #f4ead2;
   text-align: center;
-  min-height: calc(16px * var(--beast-scale));
+  min-height: calc(14px * var(--beast-scale));
 }
