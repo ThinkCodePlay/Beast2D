@@ -20,9 +20,6 @@ export type MusicHeaderUi = {
   tempoDown: HTMLButtonElement;
   tempoUp: HTMLButtonElement;
   tempoReadout: HTMLElement;
-  patDown: HTMLButtonElement;
-  patUp: HTMLButtonElement;
-  patReadout: HTMLElement;
   nameInput: HTMLInputElement;
   bounceButton: HTMLButtonElement;
 };
@@ -67,21 +64,6 @@ export function buildMusicHeader(): MusicHeaderUi {
   pressable(tempoDown);
   pressable(tempoUp);
 
-  const patPanel = el("div", "beast2d-music-pat");
-  const patDown = el("button", "beast2d-sfx-btn beast2d-music-plain-btn") as HTMLButtonElement;
-  patDown.type = "button";
-  patDown.textContent = "−";
-  patDown.title = "Previous pattern";
-  const patReadout = el("span", "beast2d-music-pat-readout", "00");
-  const patUp = el("button", "beast2d-sfx-btn beast2d-music-plain-btn") as HTMLButtonElement;
-  patUp.type = "button";
-  patUp.textContent = "+";
-  patUp.title = "Next pattern";
-  const patLabel = el("span", "beast2d-music-tempo-label", "PAT");
-  patPanel.append(patDown, patReadout, patUp, patLabel);
-  pressable(patDown);
-  pressable(patUp);
-
   const nameLcd = el("div", "beast2d-sfx-name-lcd");
   const nameInput = el("input", "beast2d-sfx-name") as HTMLInputElement;
   nameInput.type = "text";
@@ -97,7 +79,7 @@ export function buildMusicHeader(): MusicHeaderUi {
   bounceButton.title = "Render WAV into project";
   pressable(bounceButton);
 
-  top.append(transport, tempoPanel, patPanel, nameLcd, bounceButton);
+  top.append(transport, tempoPanel, nameLcd, bounceButton);
   return {
     top,
     transport,
@@ -107,9 +89,6 @@ export function buildMusicHeader(): MusicHeaderUi {
     tempoDown,
     tempoUp,
     tempoReadout,
-    patDown,
-    patUp,
-    patReadout,
     nameInput,
     bounceButton,
   };

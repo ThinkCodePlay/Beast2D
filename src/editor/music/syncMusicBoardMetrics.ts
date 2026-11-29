@@ -7,8 +7,10 @@ function fitIntegerScale(native: number, chrome: number, limitPx: number): numbe
   return Math.max(1, scale);
 }
 
+const PIANO_KEY_COUNT = 25;
+
 /** Reuse SFX key sizing for MUSIC controls (--music-key-* mirrors --sfx-key-*). */
-export function syncMusicBoardMetrics(machine: HTMLElement): void {
+export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement): void {
   const chrome =
     Number.parseInt(getComputedStyle(machine).getPropertyValue("--beast-scale"), 10) ||
     Number.parseInt(getComputedStyle(document.documentElement).getPropertyValue("--beast-scale"), 10) ||
@@ -29,12 +31,19 @@ export function syncMusicBoardMetrics(machine: HTMLElement): void {
   const keyH = PRESET_SPRITE_H * keyScale * chrome;
 
   const transportW = 3 * keyW + 2 * keyGap;
-  const topGaps = 2 * keyGap;
-  const lcdMin = 48 * chrome;
-  const lcdMax = Math.max(lcdMin, innerW - transportW - topGaps - 120 * chrome);
+  const chainReserve = 280 * chrome;
+  const topGaps = 4 * keyGap;
+  const lcdMin = 40 * chrome;
+  const lcdMax = Math.max(lcdMin, innerW - transportW - chainReserve - topGaps - 96 * chrome);
+
+  const bodyEl = body ?? machine.querySelector<HTMLElement>(".beast2d-music-body");
+  const bodyH = bodyEl?.clientHeight ?? 0;
+  const minKeyH = 20 * chrome;
+  const pianoKeyH = bodyH > 0 ? Math.max(minKeyH, Math.floor(bodyH / PIANO_KEY_COUNT)) : minKeyH;
 
   machine.style.setProperty("--music-key-scale", String(keyScale));
   machine.style.setProperty("--music-key-w", `${keyW}px`);
   machine.style.setProperty("--music-key-h", `${keyH}px`);
   machine.style.setProperty("--music-lcd-max-w", `${lcdMax}px`);
+  machine.style.setProperty("--music-piano-key-h", `${pianoKeyH}px`);
 }

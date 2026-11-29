@@ -14,27 +14,25 @@ export function buildMusicChain(
 ): MusicChainUi {
   const chainBar = el("div", "beast2d-music-chain-bar");
 
-  const patternRow = el("div", "beast2d-music-pattern-row");
   const patternTitle = el("span", "beast2d-music-section-label", "PAT");
-  patternRow.append(patternTitle);
+  chainBar.append(patternTitle);
   const patternButtons: HTMLButtonElement[] = [];
   for (let index = 0; index < 4; index += 1) {
-    const btn = el("button", "beast2d-sfx-btn beast2d-music-plain-btn") as HTMLButtonElement;
+    const btn = el("button", "beast2d-sfx-btn beast2d-music-plain-btn beast2d-music-chain-btn") as HTMLButtonElement;
     btn.type = "button";
     btn.textContent = `P${index}`;
     btn.dataset.pattern = String(index);
     pressable(btn);
     btn.addEventListener("click", () => onPatternSelect(index));
     patternButtons.push(btn);
-    patternRow.append(btn);
+    chainBar.append(btn);
   }
 
-  const songRow = el("div", "beast2d-music-pattern-row");
-  const songTitle = el("span", "beast2d-music-section-label", "SONG");
-  songRow.append(songTitle);
+  const songTitle = el("span", "beast2d-music-section-label beast2d-music-section-label-song", "SONG");
+  chainBar.append(songTitle);
   const chainSlots: HTMLButtonElement[] = [];
   for (let index = 0; index < 8; index += 1) {
-    const btn = el("button", "beast2d-sfx-btn beast2d-music-plain-btn beast2d-music-chain-slot") as HTMLButtonElement;
+    const btn = el("button", "beast2d-sfx-btn beast2d-music-plain-btn beast2d-music-chain-btn") as HTMLButtonElement;
     btn.type = "button";
     btn.textContent = "·";
     btn.dataset.chainIndex = String(index);
@@ -42,16 +40,15 @@ export function buildMusicChain(
     pressable(btn);
     btn.addEventListener("click", () => onChainSelect(index));
     chainSlots.push(btn);
-    songRow.append(btn);
+    chainBar.append(btn);
   }
-  const addChain = el("button", "beast2d-sfx-btn beast2d-music-plain-btn") as HTMLButtonElement;
+  const addChain = el("button", "beast2d-sfx-btn beast2d-music-plain-btn beast2d-music-chain-btn") as HTMLButtonElement;
   addChain.type = "button";
   addChain.textContent = "+";
   addChain.title = "Add pattern to chain";
   pressable(addChain);
   addChain.addEventListener("click", onAddChain);
-  songRow.append(addChain);
+  chainBar.append(addChain);
 
-  chainBar.append(patternRow, songRow);
   return { chainBar, patternButtons, chainSlots, addChain };
 }

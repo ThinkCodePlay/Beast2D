@@ -578,7 +578,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       }
       if (viewState.activeTool === "MUSIC") {
         footer.innerHTML = hint([
-          ["SPACE", "play"],
+          ["SPACE", "play/stop"],
           ["↑↓", "step"],
           ["←→", "ch"],
           ["TAB", "next disk"],
@@ -617,6 +617,13 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     maybeRepaintSfxChrome();
     repaintFloppies();
     if (viewState.screen === "editor" || viewState.screen === "play") pokePlayfield();
+    const cartMusicOn =
+      viewState.screen === "play" ||
+      (viewState.screen === "editor" && viewState.editorMode === "run");
+    syncCartMusicForView(cartMusicOn);
+  };
+
+  const syncCartMusicAfterLoad = () => {
     const cartMusicOn =
       viewState.screen === "play" ||
       (viewState.screen === "editor" && viewState.editorMode === "run");
@@ -667,6 +674,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     }
     if (viewState.screen !== "editor") return;
     game.resume();
+    syncCartMusicAfterLoad();
     pokePlayfield();
     view.focus();
   };
@@ -688,6 +696,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
           game.resume();
           pokePlayfield();
         }
+        syncCartMusicAfterLoad();
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         shell.setError(message);
@@ -769,6 +778,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       }
       try {
         await loadCart(result.cart);
+        syncCartMusicAfterLoad();
         shell.showRun();
         return true;
       } catch (error) {
@@ -833,12 +843,16 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       const compiled = compileCart(startSource);
       if (compiled.ok) {
         await loadCart(compiled.cart);
+        syncCartMusicAfterLoad();
         game.pause();
         return;
       }
       shell.setError(compiled.message, compiled.line);
       enterEditor("code");
-      if (fallbackCart) await loadCart(fallbackCart);
+      if (fallbackCart) {
+        await loadCart(fallbackCart);
+        syncCartMusicAfterLoad();
+      }
     },
   };
 

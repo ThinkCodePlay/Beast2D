@@ -52,10 +52,13 @@ export function mountMusicDisk(): MusicDisk {
     },
   );
 
+  const nameLcd = header.nameInput.parentElement;
+  if (nameLcd) header.top.insertBefore(chainUi.chainBar, nameLcd);
+  else header.top.append(chainUi.chainBar);
   const body = document.createElement("div");
   body.className = "beast2d-music-body";
   body.append(pianoUi.piano, gridUi.workspace);
-  machine.append(header.top, body, chainUi.chainBar);
+  machine.append(header.top, body);
 
   function setSelection(channel: MusicChannelId, step: number): void {
     selectedChannel = channel;
@@ -70,8 +73,7 @@ export function mountMusicDisk(): MusicDisk {
     }
     header.loopButton.classList.toggle("is-selected", song.loop);
     header.tempoReadout.textContent = String(song.tempo);
-    header.patReadout.textContent = String(selectedPattern).padStart(2, "0");
-    syncMusicBoardMetrics(machine);
+    syncMusicBoardMetrics(machine, body);
 
     const pattern = song.patterns[selectedPattern];
     const head = musicPlayhead();
@@ -200,15 +202,6 @@ export function mountMusicDisk(): MusicDisk {
       song.tempo = Math.min(200, song.tempo + 5);
     });
   });
-  header.patDown.addEventListener("click", () => {
-    selectedPattern = Math.max(0, selectedPattern - 1);
-    paint();
-  });
-  header.patUp.addEventListener("click", () => {
-    const song = getMusicSong();
-    selectedPattern = Math.min(song.patterns.length - 1, selectedPattern + 1);
-    paint();
-  });
   header.nameInput.addEventListener("input", () => {
     const value = header.nameInput.value.slice(0, 16);
     updateMusicSong((song) => {
@@ -230,10 +223,11 @@ export function mountMusicDisk(): MusicDisk {
 
   subscribeMusicSong(paint);
   const layoutObserver = new ResizeObserver(() => {
-    syncMusicBoardMetrics(machine);
+    syncMusicBoardMetrics(machine, body);
     paint();
   });
   layoutObserver.observe(machine);
+  layoutObserver.observe(body);
   if (machine.parentElement) layoutObserver.observe(machine.parentElement);
   paint();
 

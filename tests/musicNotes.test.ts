@@ -13,6 +13,6 @@ describe("music notes", () => {
 
   it("formats drum hits", () => {
     expect(formatTrackerNote(0, "noise")).toBe("--");
-    expect(formatTrackerNote(1, "noise")).toBe("D#1");
+    expect(formatTrackerNote(1, "noise")).toBe("D-#1");
   });
 });

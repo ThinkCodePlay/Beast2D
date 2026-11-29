@@ -46,7 +46,8 @@ export async function reloadCartMusicFromUrl(url: string): Promise<void> {
 
 export function playCartMusicLoop(): void {
   const ctx = context();
-  if (!ctx || !decoded || source) return;
+  if (!ctx || !decoded) return;
+  if (source) return;
   source = ctx.createBufferSource();
   source.buffer = decoded;
   source.loop = getMusicSong().loop;

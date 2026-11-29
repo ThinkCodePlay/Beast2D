@@ -14,7 +14,7 @@ export function semitoneToNote(semitone: number): number {
 }
 
 export function formatTrackerNote(note: number, channel: MusicChannelId): string {
-  if (channel === "noise") return note >= 1 ? "D#1" : "--";
+  if (channel === "noise") return note >= 1 ? "D-#1" : "--";
   if (note < NOTE_MIN) return "--";
   const semitone = noteToSemitone(note);
   const name = NOTE_NAMES[semitone % 12] ?? "C";
