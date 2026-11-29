@@ -313,6 +313,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
 
   const mapDisk = mountMapDisk();
   editorColumn.append(mapDisk.machine);
+  mapDisk.machine.hidden = true;
   spriteDisk.machine.hidden = true;
 
   const previewColumn = document.createElement("div");

@@ -46,6 +46,7 @@ export function mountMapDisk(): MapDisk {
   let hover: { x: number; y: number } | null = null;
   let painting = false;
   let rectAnchor: { x: number; y: number } | null = null;
+  let rectCellsSnapshot: Uint16Array | null = null;
   let sheetImage: HTMLImageElement | null = null;
   let sheetSize: SpriteGridSize | null = null;
   let maxFitZoom = 1;
@@ -281,6 +282,7 @@ export function mountMapDisk(): MapDisk {
     hover = pos;
     if (doc.tool === "rect") {
       rectAnchor = pos;
+      rectCellsSnapshot = new Uint16Array(doc.cells);
     } else {
       doc = paintMapCell(doc, pos.x, pos.y);
       paintUi();
@@ -294,8 +296,8 @@ export function mountMapDisk(): MapDisk {
       coords.textContent = pos ? `${pos.x},${pos.y}` : "—";
       return;
     }
-    if (doc.tool === "rect" && rectAnchor && pos) {
-      doc = rectFillMap(doc, rectAnchor.x, rectAnchor.y, pos.x, pos.y);
+    if (doc.tool === "rect" && rectAnchor && rectCellsSnapshot && pos) {
+      doc = rectFillMap(doc, rectCellsSnapshot, rectAnchor.x, rectAnchor.y, pos.x, pos.y);
       paintUi();
       return;
     }
@@ -309,6 +311,7 @@ export function mountMapDisk(): MapDisk {
     if (painting) persistDraft();
     painting = false;
     rectAnchor = null;
+    rectCellsSnapshot = null;
   };
   mapCanvas.addEventListener("pointerup", endMapStroke);
   mapCanvas.addEventListener("pointerleave", () => {
@@ -322,7 +325,7 @@ export function mountMapDisk(): MapDisk {
     const tile = sheetTileFromEvent(event);
     if (tile === null) return;
     const maxT = maxTileIndex(sheetSize);
-    doc = { ...doc, selectedTile: Math.min(tile, maxT) };
+    doc = { ...doc, selectedTile: Math.min(maxT, Math.max(0, tile + 1)) };
     paintUi();
     persistDraft();
   });
@@ -333,6 +336,7 @@ export function mountMapDisk(): MapDisk {
       if (!res.ok) {
         sheetImage = null;
         sheetSize = null;
+        doc = { ...doc, selectedTile: 0 };
         return;
       }
       const blob = await res.blob();
@@ -347,18 +351,22 @@ export function mountMapDisk(): MapDisk {
       if (!ok) {
         sheetImage = null;
         sheetSize = null;
+        doc = { ...doc, selectedTile: 0 };
         return;
       }
       sheetSize = sheetSizeFromLoadedImage(img.naturalWidth, img.naturalHeight);
       sheetImage = sheetSize ? img : null;
-      if (!sheetImage) sheetSize = null;
-      const maxT = maxTileIndex(sheetSize);
-      if (doc.selectedTile > maxT) {
-        doc = { ...doc, selectedTile: Math.min(1, maxT) };
+      if (!sheetImage) {
+        sheetSize = null;
+        doc = { ...doc, selectedTile: 0 };
+        return;
       }
+      const maxT = maxTileIndex(sheetSize);
+      doc = { ...doc, selectedTile: Math.min(maxT, Math.max(0, doc.selectedTile)) };
     } catch {
       sheetImage = null;
       sheetSize = null;
+      doc = { ...doc, selectedTile: 0 };
     }
   }
 
@@ -419,8 +427,10 @@ export function mountMapDisk(): MapDisk {
   async function reloadAssets(): Promise<void> {
     await loadSpriteFromUrl(SPRITE_ASSET_URL);
     const maxT = maxTileIndex(sheetSize);
-    if (doc.selectedTile > maxT) {
-      doc = { ...doc, selectedTile: Math.min(1, maxT) };
+    if (!sheetSize) {
+      doc = { ...doc, selectedTile: 0 };
+    } else {
+      doc = { ...doc, selectedTile: Math.min(maxT, Math.max(0, doc.selectedTile)) };
     }
     paintUi();
   }

@@ -66,16 +66,19 @@ export function paintSheetPreview(
     }
   }
 
-  const selX = selectedTile % gridDim;
-  const selY = Math.floor(selectedTile / gridDim);
-  ctx.strokeStyle = "#f1c766";
-  ctx.lineWidth = Math.max(1, px);
-  ctx.strokeRect(
-    selX * TILE_PX * px + 0.5,
-    selY * TILE_PX * px + 0.5,
-    TILE_PX * px - 1,
-    TILE_PX * px - 1,
-  );
+  if (selectedTile > 0) {
+    const sheetCell = selectedTile - 1;
+    const selX = sheetCell % gridDim;
+    const selY = Math.floor(sheetCell / gridDim);
+    ctx.strokeStyle = "#f1c766";
+    ctx.lineWidth = Math.max(1, px);
+    ctx.strokeRect(
+      selX * TILE_PX * px + 0.5,
+      selY * TILE_PX * px + 0.5,
+      TILE_PX * px - 1,
+      TILE_PX * px - 1,
+    );
+  }
 }
 
 export function paintMapPreview(
@@ -109,8 +112,9 @@ export function paintMapPreview(
       for (let x = 0; x < MAP_COLS; x += 1) {
         const tile = doc.cells[y * MAP_COLS + x]!;
         if (tile === 0) continue;
-        const tx = tile % gridDim;
-        const ty = Math.floor(tile / gridDim);
+        const sheetCell = tile - 1;
+        const tx = sheetCell % gridDim;
+        const ty = Math.floor(sheetCell / gridDim);
         ctx.drawImage(
           image,
           tx * TILE_PX,

@@ -45,7 +45,7 @@ export function tileCountFromSheetSize(sheetSize: SpriteGridSize): number {
 
 export function maxTileIndex(sheetSize: SpriteGridSize | null): number {
   if (!sheetSize) return 0;
-  return tileCountFromSheetSize(sheetSize) - 1;
+  return tileCountFromSheetSize(sheetSize);
 }
 
 export function clampMapZoom(zoom: number, min = 1, max = 32): number {
@@ -82,25 +82,37 @@ export function paintMapCell(doc: MapDoc, x: number, y: number): MapDoc {
   return setMapCell(doc, x, y, tile);
 }
 
+export function rectFillFromSnapshot(
+  snapshot: Uint16Array,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  tile: number,
+): Uint16Array {
+  const minX = Math.max(0, Math.min(x0, x1));
+  const maxX = Math.min(MAP_COLS - 1, Math.max(x0, x1));
+  const minY = Math.max(0, Math.min(y0, y1));
+  const maxY = Math.min(MAP_ROWS - 1, Math.max(y0, y1));
+  const cells = new Uint16Array(snapshot);
+  for (let y = minY; y <= maxY; y += 1) {
+    for (let x = minX; x <= maxX; x += 1) {
+      cells[y * MAP_COLS + x] = tile;
+    }
+  }
+  return cells;
+}
+
 export function rectFillMap(
   doc: MapDoc,
+  snapshot: Uint16Array,
   x0: number,
   y0: number,
   x1: number,
   y1: number,
 ): MapDoc {
   if (doc.tool !== "rect") return doc;
-  const tile = doc.selectedTile;
-  const minX = Math.max(0, Math.min(x0, x1));
-  const maxX = Math.min(MAP_COLS - 1, Math.max(x0, x1));
-  const minY = Math.max(0, Math.min(y0, y1));
-  const maxY = Math.min(MAP_ROWS - 1, Math.max(y0, y1));
-  const cells = new Uint16Array(doc.cells);
-  for (let y = minY; y <= maxY; y += 1) {
-    for (let x = minX; x <= maxX; x += 1) {
-      cells[y * MAP_COLS + x] = tile;
-    }
-  }
+  const cells = rectFillFromSnapshot(snapshot, x0, y0, x1, y1, doc.selectedTile);
   return { ...doc, cells };
 }
 
