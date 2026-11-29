@@ -1585,7 +1585,7 @@ body,
 
 .beast2d-music-section-label {
   font-size: calc(10px * var(--beast-scale));
-  color: #f7abcc;
+  color: #f4ead2;
   width: calc(32px * var(--beast-scale));
   flex-shrink: 0;
 }
@@ -1626,7 +1626,7 @@ body,
 }
 
 .beast2d-music-piano-key.is-active {
-  background: #7ab2d5;
+  background: #f1c766;
   color: #1f1424;
 }
 
@@ -1677,26 +1677,28 @@ body,
   text-align: center;
   padding: calc(2px * var(--beast-scale));
   border: calc(1px * var(--beast-scale)) solid #1f1424;
+  background: #3b2e3f;
+  color: #f4ead2;
 }
 
 .beast2d-music-col-lead {
-  color: #f7abcc;
-  background: #75273c;
+  color: #e86c9a;
+  border-bottom: calc(2px * var(--beast-scale)) solid #e86c9a;
 }
 
 .beast2d-music-col-bass {
-  color: #f1c766;
-  background: #8a5a44;
+  color: #e28649;
+  border-bottom: calc(2px * var(--beast-scale)) solid #e28649;
 }
 
 .beast2d-music-col-chords {
   color: #7ab2d5;
-  background: #3a5b93;
+  border-bottom: calc(2px * var(--beast-scale)) solid #7ab2d5;
 }
 
 .beast2d-music-col-drums {
   color: #93be64;
-  background: #4a784d;
+  border-bottom: calc(2px * var(--beast-scale)) solid #93be64;
 }
 
 .beast2d-music-tracker-row.is-playing-row {
@@ -1717,28 +1719,28 @@ body,
   min-height: calc(var(--music-key-h) * 0.65);
 }
 
+.beast2d-music-cell.is-on {
+  background: #746678;
+}
+
 .beast2d-music-cell.is-on.beast2d-music-col-lead {
-  background: #e86c9a;
-  color: #1f1424;
+  color: #e86c9a;
 }
 
 .beast2d-music-cell.is-on.beast2d-music-col-bass {
-  background: #e28649;
-  color: #1f1424;
+  color: #e28649;
 }
 
 .beast2d-music-cell.is-on.beast2d-music-col-chords {
-  background: #3a5b93;
-  color: #f4ead2;
+  color: #7ab2d5;
 }
 
 .beast2d-music-cell.is-on.beast2d-music-col-drums {
-  background: #4a784d;
-  color: #f4ead2;
+  color: #93be64;
 }
 
 .beast2d-music-cell.is-selected {
-  box-shadow: inset 0 0 0 calc(2px * var(--beast-scale)) #f7abcc;
+  box-shadow: inset 0 0 0 calc(2px * var(--beast-scale)) #f1c766;
 }
 
 .beast2d-music-pat {
