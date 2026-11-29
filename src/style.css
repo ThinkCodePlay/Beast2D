@@ -1505,7 +1505,8 @@ body,
   flex: 1 1 auto;
   min-height: 0;
   max-height: 100%;
-  overflow: hidden;
+  overflow-x: visible;
+  overflow-y: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--music-gap);
@@ -1668,7 +1669,7 @@ body,
 }
 
 .beast2d-music-piano-octave {
-  font-size: calc(8px * var(--beast-scale));
+  font-size: var(--music-piano-octave-font-size, calc(8px * var(--beast-scale)));
   line-height: 1;
   max-width: 100%;
   overflow: hidden;
@@ -1769,7 +1770,7 @@ body,
   border: calc(1px * var(--beast-scale)) solid #1f1424;
   background: #3b2e3f;
   color: #f4ead2;
-  font-size: calc(var(--music-cell-font-size, 9px) * var(--beast-scale));
+  font-size: var(--music-cell-font-size, 9px);
   line-height: 1.1;
   cursor: pointer;
   min-height: 0;
