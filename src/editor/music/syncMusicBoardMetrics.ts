@@ -7,8 +7,6 @@ function fitIntegerScale(native: number, chrome: number, limitPx: number): numbe
   return Math.max(1, scale);
 }
 
-const PIANO_KEY_COUNT = 25;
-
 /** Reuse SFX key sizing for MUSIC controls (--music-key-* mirrors --sfx-key-*). */
 export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement): void {
   const chrome =
@@ -31,19 +29,34 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   const keyH = PRESET_SPRITE_H * keyScale * chrome;
 
   const transportW = 3 * keyW + 2 * keyGap;
-  const chainReserve = 200 * chrome;
-  const topGaps = 4 * keyGap;
-  const lcdMin = 40 * chrome;
-  const lcdMax = Math.max(lcdMin, innerW - transportW - chainReserve - topGaps - 96 * chrome);
+  const tempoW = 3 * keyW + 3 * keyGap + 28 * chrome;
+  const patW = 3 * keyW + 3 * keyGap + 28 * chrome;
+  const bounceW = 64 * chrome;
+  const songLabelW = 26 * chrome;
+  const chainSlotCount = 9;
+  const topGaps = 6 * keyGap;
+  const lcdMin = 32 * chrome;
+  const chainBudget = Math.max(
+    chainSlotCount * 18 * chrome,
+    innerW - transportW - tempoW - patW - bounceW - lcdMin - topGaps - songLabelW,
+  );
+  const chainBtnW = Math.max(16 * chrome, Math.floor((chainBudget - songLabelW) / chainSlotCount));
+
+  const lcdMax = Math.max(lcdMin, innerW - transportW - tempoW - patW - bounceW - chainBudget - topGaps);
 
   const bodyEl = body ?? machine.querySelector<HTMLElement>(".beast2d-music-body");
-  const bodyH = bodyEl?.clientHeight ?? 0;
-  const minKeyH = 20 * chrome;
-  const pianoKeyH = bodyH > 0 ? Math.max(minKeyH, Math.floor(bodyH / PIANO_KEY_COUNT)) : minKeyH;
+  const workspace = bodyEl?.querySelector<HTMLElement>(".beast2d-music-workspace");
+  const wsW = workspace?.clientWidth ?? 0;
+  const stepCol = 24 * chrome + 2 * chrome;
+  const colGap = 2 * chrome;
+  const colsW = wsW > stepCol ? wsW - stepCol - colGap : 0;
+  const colW = colsW > 0 ? (colsW - 3 * colGap) / 4 : 0;
+  const cellFont = colW > 0 ? Math.max(7, Math.min(10, Math.floor(colW / 3.5))) : 9;
 
   machine.style.setProperty("--music-key-scale", String(keyScale));
   machine.style.setProperty("--music-key-w", `${keyW}px`);
   machine.style.setProperty("--music-key-h", `${keyH}px`);
   machine.style.setProperty("--music-lcd-max-w", `${lcdMax}px`);
-  machine.style.setProperty("--music-piano-key-h", `${pianoKeyH}px`);
+  machine.style.setProperty("--music-chain-btn-w", `${chainBtnW}px`);
+  machine.style.setProperty("--music-cell-font-size", `${cellFont}`);
 }

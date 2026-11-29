@@ -1,3 +1,4 @@
+import { MUSIC_STEPS } from "./channels";
 import { scheduleMusicSong } from "./scheduleSteps";
 import type { MusicSong } from "./types";
 
@@ -7,12 +8,12 @@ function stepSeconds(tempo: number): number {
 
 export function songDurationSeconds(song: MusicSong): number {
   const stepDur = stepSeconds(song.tempo);
-  return song.chain.length * 16 * stepDur;
+  return song.chain.length * MUSIC_STEPS * stepDur;
 }
 
 export async function renderSongToBuffer(song: MusicSong): Promise<AudioBuffer> {
   const stepDur = stepSeconds(song.tempo);
-  const totalSteps = song.chain.length * 16;
+  const totalSteps = song.chain.length * MUSIC_STEPS;
   const duration = totalSteps * stepDur + 0.08;
   const sampleRate = 44100;
   const Ctx =

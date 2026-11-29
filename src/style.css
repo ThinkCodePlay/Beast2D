@@ -1527,7 +1527,6 @@ body,
   width: 100%;
   min-width: 0;
   flex-wrap: nowrap;
-  overflow: hidden;
 }
 
 .beast2d-music-tempo {
@@ -1600,17 +1599,18 @@ body,
   gap: calc(2px * var(--beast-scale));
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
 }
 
 .beast2d-music-chain-btn {
-  width: calc(var(--music-key-w) * 0.72);
+  width: var(--music-chain-btn-w, calc(var(--music-key-w) * 0.72));
   height: var(--music-key-h);
-  min-width: calc(var(--music-key-w) * 0.72);
+  min-width: var(--music-chain-btn-w, calc(var(--music-key-w) * 0.72));
+  max-width: var(--music-chain-btn-w, calc(var(--music-key-w) * 0.72));
   min-height: var(--music-key-h);
-  flex-shrink: 0;
+  flex-shrink: 1;
   padding: 0;
   font-size: calc(9px * var(--beast-scale));
+  white-space: nowrap;
 }
 
 .beast2d-music-section-label {
@@ -1644,7 +1644,7 @@ body,
 
 .beast2d-music-piano-key {
   flex: 1 1 0;
-  min-height: var(--music-piano-key-h, calc(20px * var(--beast-scale)));
+  min-height: 0;
   border: calc(1px * var(--beast-scale)) solid #1f1424;
   background: #f4ead2;
   color: #1f1424;
@@ -1758,12 +1758,8 @@ body,
 
 .beast2d-music-tracker-row.is-playing-row,
 .beast2d-music-tracker-row.is-selected-row {
-  background: #f1c766;
-}
-
-.beast2d-music-tracker-row.is-playing-row .beast2d-music-step-label,
-.beast2d-music-tracker-row.is-selected-row .beast2d-music-step-label {
-  color: #1f1424;
+  outline: calc(2px * var(--beast-scale)) solid #f1c766;
+  outline-offset: -1px;
 }
 
 .beast2d-music-cell {
@@ -1773,13 +1769,12 @@ body,
   border: calc(1px * var(--beast-scale)) solid #1f1424;
   background: #3b2e3f;
   color: #f4ead2;
-  font-size: calc(9px * var(--beast-scale));
-  line-height: 1.05;
+  font-size: calc(var(--music-cell-font-size, 9px) * var(--beast-scale));
+  line-height: 1.1;
   cursor: pointer;
   min-height: 0;
   height: 100%;
-  overflow: hidden;
-  white-space: nowrap;
+  text-align: center;
 }
 
 .beast2d-music-cell.is-on {
@@ -1800,6 +1795,10 @@ body,
 
 .beast2d-music-cell.is-on.beast2d-music-col-drums {
   color: #93be64;
+}
+
+.beast2d-music-cell.is-selected {
+  box-shadow: inset 0 0 0 calc(2px * var(--beast-scale)) #f1c766;
 }
 
 .beast2d-editor-column-music .beast2d-music .beast2d-sfx-transport-btn {
