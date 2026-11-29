@@ -9,7 +9,37 @@ function fitIntegerScale(native: number, chrome: number, limitPx: number): numbe
 
 const PIANO_KEY_COUNT = 25;
 const CHAIN_BUTTON_COUNT = 9;
+const CHAIN_BAR_GAPS = 9;
 const TRACKER_NOTE_GLYPHS = 4;
+const NOTE_SAMPLES = ["D-#1", "C-5"] as const;
+
+let measureCanvas: HTMLCanvasElement | null = null;
+
+function widestNoteAdvance(fontSizePx: number): number {
+  if (fontSizePx <= 0) return 0;
+  if (!measureCanvas) measureCanvas = document.createElement("canvas");
+  const ctx = measureCanvas.getContext("2d");
+  if (!ctx) return fontSizePx * TRACKER_NOTE_GLYPHS;
+  ctx.font = `${fontSizePx}px Monogram, ui-monospace, monospace`;
+  let widest = 0;
+  for (const sample of NOTE_SAMPLES) {
+    widest = Math.max(widest, ctx.measureText(sample).width);
+  }
+  return widest;
+}
+
+function trackerCellFontSize(cellInnerPx: number): number {
+  if (cellInnerPx <= 0) return 9;
+  let size = Math.floor(cellInnerPx / TRACKER_NOTE_GLYPHS);
+  while (size > 0 && widestNoteAdvance(size) > cellInnerPx) size -= 1;
+  if (size === 0) size = 1;
+  return size;
+}
+
+function topBarWidth(el: HTMLElement | null, fallback: number): number {
+  const w = el?.offsetWidth ?? 0;
+  return w > 0 ? w : fallback;
+}
 
 /** Reuse SFX key sizing for MUSIC controls (--music-key-* mirrors --sfx-key-*). */
 export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement): void {
@@ -32,25 +62,39 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   const keyW = PRESET_SPRITE_W * keyScale * chrome;
   const keyH = PRESET_SPRITE_H * keyScale * chrome;
 
-  const transportW = 3 * keyW + 2 * keyGap;
-  const tempoW = 3 * keyW + 3 * keyGap + 28 * chrome;
-  const patW = 3 * keyW + 3 * keyGap + 28 * chrome;
-  const bounceW = 64 * chrome;
+  const transportEst = 3 * keyW + 2 * keyGap;
+  const tempoEst = 3 * keyW + 3 * keyGap + 28 * chrome;
+  const patEst = 3 * keyW + 3 * keyGap + 28 * chrome;
+  const bounceEst = 64 * chrome;
   const songLabelW = 26 * chrome;
+  const chainBarGaps = CHAIN_BAR_GAPS * 2 * chrome;
   const topGaps = 5 * keyGap;
-  const lcdMin = 32 * chrome;
-  const chainBarGaps = CHAIN_BUTTON_COUNT * 2 * chrome;
 
-  const leftover = innerW - transportW - tempoW - patW - bounceW - topGaps - lcdMin;
-  const chainBarMax = Math.max(0, leftover);
-  let chainBtnW =
-    chainBarMax > songLabelW + chainBarGaps
-      ? Math.floor((chainBarMax - songLabelW - chainBarGaps) / CHAIN_BUTTON_COUNT)
-      : 6;
-  chainBtnW = Math.max(6, chainBtnW);
+  const top = machine.querySelector<HTMLElement>(".beast2d-music-top");
+  const transportW = topBarWidth(top?.querySelector(".beast2d-sfx-transport") ?? null, transportEst);
+  const tempoW = topBarWidth(top?.querySelector(".beast2d-music-tempo") ?? null, tempoEst);
+  const patW = topBarWidth(top?.querySelector(".beast2d-music-pat") ?? null, patEst);
+  const bounceW = topBarWidth(top?.querySelector(".beast2d-music-bounce") ?? null, bounceEst);
 
-  const chainUsed = songLabelW + chainBarGaps + chainBtnW * CHAIN_BUTTON_COUNT;
-  const lcdMax = Math.max(lcdMin, innerW - transportW - tempoW - patW - bounceW - topGaps - chainUsed);
+  const fixedBeforeChain =
+    transportW + tempoW + patW + bounceW + topGaps + songLabelW + chainBarGaps;
+  let remaining = innerW - fixedBeforeChain;
+
+  const preferredChainBtn = Math.floor(keyW * 0.72);
+  let chainBtnW = preferredChainBtn;
+  let chainTotal = CHAIN_BUTTON_COUNT * chainBtnW;
+  let lcdMax = remaining - chainTotal;
+
+  if (lcdMax < 0) {
+    lcdMax = 0;
+    chainBtnW = remaining > 0 ? Math.floor(remaining / CHAIN_BUTTON_COUNT) : 0;
+    chainTotal = CHAIN_BUTTON_COUNT * chainBtnW;
+  }
+
+  const usedWidth =
+    transportW + tempoW + patW + bounceW + topGaps + songLabelW + chainBarGaps + chainTotal + lcdMax;
+  const topFits = usedWidth <= innerW + 0.5 && innerW > 0;
+  machine.classList.toggle("beast2d-music-top-contained", topFits);
 
   const bodyEl = body ?? machine.querySelector<HTMLElement>(".beast2d-music-body");
   const workspace = bodyEl?.querySelector<HTMLElement>(".beast2d-music-workspace");
@@ -61,10 +105,7 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   const colW = colsW > 0 ? (colsW - 3 * colGap) / 4 : 0;
   const cellChrome = 2 * (1 * chrome + 1 * chrome);
   const cellInner = Math.max(0, colW - cellChrome);
-  const cellFont =
-    cellInner > 0
-      ? Math.max(6, Math.min(11, Math.floor(cellInner / (TRACKER_NOTE_GLYPHS * 0.62))))
-      : 9;
+  const cellFont = trackerCellFontSize(cellInner);
 
   const bodyH = bodyEl?.clientHeight ?? 0;
   const pianoGap = 1 * chrome * (PIANO_KEY_COUNT - 1);
