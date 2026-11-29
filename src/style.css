@@ -1502,6 +1502,8 @@ body,
   --music-key-w: var(--sfx-key-w, calc(32px * var(--beast-scale)));
   --music-key-h: var(--sfx-key-h, calc(28px * var(--beast-scale)));
   --music-lcd-max-w: 100%;
+  --music-chain-gap: calc(2px * var(--beast-scale));
+  font-family: "Monogram", ui-monospace, monospace;
   flex: 1 1 auto;
   min-height: 0;
   max-height: 100%;
@@ -1584,7 +1586,6 @@ body,
 
 .beast2d-music-bounce {
   flex-shrink: 0;
-  margin-left: auto;
   white-space: nowrap;
 }
 
@@ -1605,9 +1606,33 @@ body,
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: calc(2px * var(--beast-scale));
+  gap: var(--music-chain-gap, calc(2px * var(--beast-scale)));
   flex: 0 0 auto;
   min-width: 0;
+}
+
+.beast2d-music.beast2d-music-chain-collapsed .beast2d-music-chain-bar {
+  display: none;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  gap: 0;
+  overflow: hidden;
+  flex: 0 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.beast2d-music.beast2d-music-name-collapsed .beast2d-sfx-name-lcd {
+  display: none;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  flex: 0 0 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
 }
 
 .beast2d-music-chain-btn {
@@ -1777,6 +1802,7 @@ body,
 
 .beast2d-music-cell {
   box-sizing: border-box;
+  font: inherit;
   padding: calc(1px * var(--beast-scale));
   margin: 0;
   border: calc(1px * var(--beast-scale)) solid #1f1424;
