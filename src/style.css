@@ -1489,3 +1489,86 @@ body,
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+
+.beast2d-sprite[hidden] {
+  display: none !important;
+}
+
+.beast2d-sprite-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sfx-gap);
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.beast2d-sprite-labeled-btn {
+  font-family: "Monogram", ui-monospace, monospace;
+  font-size: calc(10px * var(--beast-scale) * var(--sfx-key-scale, 1));
+  color: #1f1424;
+  background: #f4ead2;
+  letter-spacing: 0.02em;
+  flex: 0 0 auto;
+}
+
+.beast2d-sprite-labeled-btn.is-selected {
+  background: #f1c766;
+  box-shadow: inset calc(-1px * var(--beast-scale)) calc(-1px * var(--beast-scale)) 0 #c9a040;
+}
+
+.beast2d-sprite-palette {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: calc(2px * var(--beast-scale));
+  flex: 0 0 auto;
+  width: 100%;
+  padding: calc(2px * var(--beast-scale)) 0;
+}
+
+.beast2d-sprite-swatch {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  border: calc(2px * var(--beast-scale)) solid #1f1424;
+  cursor: pointer;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+}
+
+.beast2d-sprite-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #3b2e3f;
+  border: calc(2px * var(--beast-scale)) solid #1f1424;
+  box-shadow: inset calc(2px * var(--beast-scale)) calc(2px * var(--beast-scale)) 0 #746678;
+  padding: var(--sfx-pad);
+  overflow: auto;
+}
+
+.beast2d-sprite-viewport {
+  flex: 0 0 auto;
+  line-height: 0;
+}
+
+.beast2d-sprite-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.beast2d-sprite-coords {
+  flex: 0 0 auto;
+  font-family: "Monogram", ui-monospace, monospace;
+  font-size: calc(16px * var(--beast-scale));
+  line-height: calc(16px * var(--beast-scale));
+  color: #f4ead2;
+  text-align: center;
+  min-height: calc(16px * var(--beast-scale));
+}
