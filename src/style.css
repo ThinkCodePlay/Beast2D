@@ -1524,6 +1524,10 @@ body,
   overflow-x: hidden;
 }
 
+.beast2d-music.beast2d-music-top-contained .beast2d-music-top {
+  max-width: 100%;
+}
+
 .beast2d-music-top {
   display: flex;
   align-items: center;
@@ -1618,11 +1622,15 @@ body,
   white-space: nowrap;
 }
 
-.beast2d-music-section-label {
+.beast2d-music-chain-bar .beast2d-music-section-label {
   font-size: calc(9px * var(--beast-scale));
   color: #f4ead2;
-  width: calc(26px * var(--beast-scale));
+  width: var(--music-song-label-w, calc(26px * var(--beast-scale)));
+  min-width: var(--music-song-label-w, calc(26px * var(--beast-scale)));
+  max-width: var(--music-song-label-w, calc(26px * var(--beast-scale)));
   flex-shrink: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .beast2d-music-body {

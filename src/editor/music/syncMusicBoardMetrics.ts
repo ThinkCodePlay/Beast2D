@@ -14,6 +14,7 @@ const TRACKER_NOTE_GLYPHS = 4;
 const NOTE_SAMPLES = ["D-#1", "C-5"] as const;
 
 let measureCanvas: HTMLCanvasElement | null = null;
+const fontsResync = new WeakMap<HTMLElement, { body?: HTMLElement; hooked: boolean }>();
 
 function widestNoteAdvance(fontSizePx: number): number {
   if (fontSizePx <= 0) return 0;
@@ -41,8 +42,23 @@ function topBarWidth(el: HTMLElement | null, fallback: number): number {
   return w > 0 ? w : fallback;
 }
 
+function ensureFontsReadyResync(machine: HTMLElement, body?: HTMLElement): void {
+  let entry = fontsResync.get(machine);
+  if (!entry) {
+    entry = { body, hooked: false };
+    fontsResync.set(machine, entry);
+  } else if (body) entry.body = body;
+  if (entry.hooked) return;
+  entry.hooked = true;
+  void document.fonts.ready.then(() => {
+    syncMusicBoardMetrics(machine, fontsResync.get(machine)?.body);
+  });
+}
+
 /** Reuse SFX key sizing for MUSIC controls (--music-key-* mirrors --sfx-key-*). */
 export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement): void {
+  ensureFontsReadyResync(machine, body);
+
   const chrome =
     Number.parseInt(getComputedStyle(machine).getPropertyValue("--beast-scale"), 10) ||
     Number.parseInt(getComputedStyle(document.documentElement).getPropertyValue("--beast-scale"), 10) ||
@@ -66,7 +82,7 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   const tempoEst = 3 * keyW + 3 * keyGap + 28 * chrome;
   const patEst = 3 * keyW + 3 * keyGap + 28 * chrome;
   const bounceEst = 64 * chrome;
-  const songLabelW = 26 * chrome;
+  const songLabelFull = 26 * chrome;
   const chainBarGaps = CHAIN_BAR_GAPS * 2 * chrome;
   const topGaps = 5 * keyGap;
 
@@ -76,25 +92,27 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   const patW = topBarWidth(top?.querySelector(".beast2d-music-pat") ?? null, patEst);
   const bounceW = topBarWidth(top?.querySelector(".beast2d-music-bounce") ?? null, bounceEst);
 
-  const fixedBeforeChain =
-    transportW + tempoW + patW + bounceW + topGaps + songLabelW + chainBarGaps;
-  let remaining = innerW - fixedBeforeChain;
+  const fixedCore = transportW + tempoW + patW + bounceW + topGaps;
 
   const preferredChainBtn = Math.floor(keyW * 0.72);
+  const preferredChainTotal = CHAIN_BUTTON_COUNT * preferredChainBtn;
+
+  let songLabelW = songLabelFull;
+  let remaining = innerW - fixedCore - songLabelW - chainBarGaps;
+  let lcdMax = remaining - preferredChainTotal;
   let chainBtnW = preferredChainBtn;
-  let chainTotal = CHAIN_BUTTON_COUNT * chainBtnW;
-  let lcdMax = remaining - chainTotal;
 
   if (lcdMax < 0) {
     lcdMax = 0;
     chainBtnW = remaining > 0 ? Math.floor(remaining / CHAIN_BUTTON_COUNT) : 0;
-    chainTotal = CHAIN_BUTTON_COUNT * chainBtnW;
+    if (preferredChainTotal > remaining) {
+      songLabelW = 0;
+      remaining = innerW - fixedCore - chainBarGaps;
+      chainBtnW = remaining > 0 ? Math.floor(remaining / CHAIN_BUTTON_COUNT) : 0;
+    }
   }
 
-  const usedWidth =
-    transportW + tempoW + patW + bounceW + topGaps + songLabelW + chainBarGaps + chainTotal + lcdMax;
-  const topFits = usedWidth <= innerW + 0.5 && innerW > 0;
-  machine.classList.toggle("beast2d-music-top-contained", topFits);
+  machine.classList.add("beast2d-music-top-contained");
 
   const bodyEl = body ?? machine.querySelector<HTMLElement>(".beast2d-music-body");
   const workspace = bodyEl?.querySelector<HTMLElement>(".beast2d-music-workspace");
@@ -119,6 +137,7 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   machine.style.setProperty("--music-key-w", `${keyW}px`);
   machine.style.setProperty("--music-key-h", `${keyH}px`);
   machine.style.setProperty("--music-lcd-max-w", `${lcdMax}px`);
+  machine.style.setProperty("--music-song-label-w", `${songLabelW}px`);
   machine.style.setProperty("--music-chain-btn-w", `${chainBtnW}px`);
   machine.style.setProperty("--music-cell-font-size", `${cellFont}px`);
   machine.style.setProperty("--music-piano-octave-font-size", `${octaveFont}px`);
