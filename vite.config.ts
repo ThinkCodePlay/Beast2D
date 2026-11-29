@@ -3,12 +3,15 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { isMusicSongJson, parseMusicSong, serializeMusicSong } from "./src/core/music/format";
 import { isSfxBankJson, parseSfxBank, serializeSfxBank } from "./src/core/sfx/format";
 
 const repoRoot = fileURLToPath(new URL(".", import.meta.url));
 const cartScriptPath = resolve(repoRoot, "src/game/carts/hello.script.ts");
 const cartSfxPath = resolve(repoRoot, "src/game/carts/hello.sfx.json");
-const MAX_CART_SAVE_BYTES = 256 * 1024;
+const cartMusicJsonPath = resolve(repoRoot, "src/game/carts/hello.music.json");
+const cartMusicWavPath = resolve(repoRoot, "src/game/carts/hello.music.wav");
+const MAX_CART_SAVE_BYTES = 1024 * 1024;
 
 function beast2dCartSavePlugin(): Plugin {
   return {
@@ -38,7 +41,12 @@ function beast2dCartSavePlugin(): Plugin {
           req.on("end", () => {
             if (tooLarge) return;
             try {
-              const parsed = JSON.parse(body) as { source?: string; sfx?: unknown };
+              const parsed = JSON.parse(body) as {
+                source?: string;
+                sfx?: unknown;
+                music?: unknown;
+                musicWav?: string;
+              };
               if (typeof parsed.source !== "string") {
                 res.statusCode = 400;
                 res.end("bad request");
@@ -49,10 +57,23 @@ function beast2dCartSavePlugin(): Plugin {
                 res.end("bad sfx");
                 return;
               }
+              if (parsed.music !== undefined && !isMusicSongJson(parsed.music)) {
+                res.statusCode = 400;
+                res.end("bad music");
+                return;
+              }
               fs.writeFileSync(cartScriptPath, parsed.source, "utf8");
               if (parsed.sfx !== undefined) {
                 const bank = serializeSfxBank(parseSfxBank(parsed.sfx));
                 fs.writeFileSync(cartSfxPath, `${JSON.stringify(bank, null, 2)}\n`, "utf8");
+              }
+              if (parsed.music !== undefined) {
+                const song = serializeMusicSong(parseMusicSong(parsed.music));
+                fs.writeFileSync(cartMusicJsonPath, `${JSON.stringify(song, null, 2)}\n`, "utf8");
+              }
+              if (typeof parsed.musicWav === "string" && parsed.musicWav.length > 0) {
+                const wav = Buffer.from(parsed.musicWav, "base64");
+                fs.writeFileSync(cartMusicWavPath, wav);
               }
               res.statusCode = 200;
               res.end("ok");

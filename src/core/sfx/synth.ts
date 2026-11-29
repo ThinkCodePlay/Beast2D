@@ -136,17 +136,29 @@ function beginTransport(slot: number, started: number, stepDur: number, loop: bo
   transport = { slot, started, stepDur, loop, clock };
 }
 
-function schedule(ctx: AudioContext, applied: AppliedSfx, token: number, slot: number): void {
-  if (playToken !== token) return;
+export type SfxScheduleOptions = {
+  destination: AudioNode;
+  started: number;
+  stepDur: number;
+  stepCount?: number;
+  masterLevel?: number;
+};
+
+/** Schedules one applied sound into `destination`. Used by SFX playback and music bounce/preview. */
+export function scheduleAppliedSfx(
+  ctx: BaseAudioContext,
+  applied: AppliedSfx,
+  options: SfxScheduleOptions,
+): AudioScheduledSourceNode[] {
+  const stepCount = options.stepCount ?? SFX_STEPS;
   const spec = CHIPS[applied.chip];
-  const stepDur = lerpRange(spec.stepSeconds, knobTo01(applied.knobs.rate));
-  const started = ctx.currentTime + 0.02;
-  beginTransport(slot, started, stepDur, applied.loop, ctx);
-  const end = started + stepDur * SFX_STEPS;
+  const started = options.started;
+  const stepDur = options.stepDur;
+  const end = started + stepDur * stepCount;
   const attack = lerpRange(spec.attackSeconds, knobTo01(applied.knobs.attack));
   const decay = lerpRange(spec.decaySeconds, knobTo01(applied.knobs.decay));
   const master = ctx.createGain();
-  master.gain.value = 0.22 * knobTo01(applied.knobs.vol);
+  master.gain.value = (options.masterLevel ?? 0.22) * knobTo01(applied.knobs.vol);
   let destination: AudioNode = master;
   if (applied.cutoff !== null) {
     const filter = ctx.createBiquadFilter();
@@ -155,21 +167,22 @@ function schedule(ctx: AudioContext, applied: AppliedSfx, token: number, slot: n
     filter.connect(master);
     destination = filter;
   }
-  master.connect(ctx.destination);
+  master.connect(options.destination);
 
   const voiceGain = ctx.createGain();
   voiceGain.gain.value = 0;
   voiceGain.connect(destination);
 
+  const scheduled: AudioScheduledSourceNode[] = [];
   let source: AudioScheduledSourceNode;
   if (applied.wave === "noise") {
     const buffer = ctx.createBufferSource();
-    buffer.buffer = noiseBuffer(ctx);
+    buffer.buffer = noiseBuffer(ctx as AudioContext);
     buffer.loop = true;
     source = buffer;
   } else {
     const osc = ctx.createOscillator();
-    setOscWave(ctx, osc, applied.wave, applied.duty);
+    setOscWave(ctx as AudioContext, osc, applied.wave, applied.duty);
     source = osc;
   }
   source.connect(voiceGain);
@@ -183,16 +196,16 @@ function schedule(ctx: AudioContext, applied: AppliedSfx, token: number, slot: n
     depth.connect((source as OscillatorNode).frequency);
     lfo.start(started);
     lfo.stop(end);
-    nodes.push(lfo);
+    scheduled.push(lfo);
   }
 
-  for (let index = 0; index < SFX_STEPS; index += 1) {
+  for (let index = 0; index < stepCount; index += 1) {
     const time = started + index * stepDur;
     const elapsed = index * stepDur;
     const amp = volumeTo01(applied.volume[index] ?? 0) * envelope(elapsed, attack, decay);
     voiceGain.gain.setValueAtTime(Math.max(0, amp), time);
     const hz = pitchHz(applied, spec, index);
-    const next = pitchHz(applied, spec, Math.min(SFX_STEPS - 1, index + 1));
+    const next = pitchHz(applied, spec, Math.min(stepCount - 1, index + 1));
     const glide = hz + (next - hz) * knobTo01(applied.knobs.slide);
     if (applied.wave === "noise") {
       const rate = 0.35 + (hz / spec.pitchHz[1]) * 1.4;
@@ -204,6 +217,26 @@ function schedule(ctx: AudioContext, applied: AppliedSfx, token: number, slot: n
     }
   }
 
+  source.start(started);
+  source.stop(end);
+  scheduled.push(source);
+  return scheduled;
+}
+
+function schedule(ctx: AudioContext, applied: AppliedSfx, token: number, slot: number): void {
+  if (playToken !== token) return;
+  const spec = CHIPS[applied.chip];
+  const stepDur = lerpRange(spec.stepSeconds, knobTo01(applied.knobs.rate));
+  const started = ctx.currentTime + 0.02;
+  beginTransport(slot, started, stepDur, applied.loop, ctx);
+  const voices = scheduleAppliedSfx(ctx, applied, {
+    destination: ctx.destination,
+    started,
+    stepDur,
+    stepCount: SFX_STEPS,
+  });
+  const source = voices[voices.length - 1];
+  if (!source) return;
   source.onended = () => {
     source.onended = null;
     if (playToken !== token) return;
@@ -214,9 +247,7 @@ function schedule(ctx: AudioContext, applied: AppliedSfx, token: number, slot: n
     haltNodes();
     schedule(ctx, applied, token, slot);
   };
-  source.start(started);
-  source.stop(end);
-  nodes.push(source);
+  nodes.push(...voices);
 }
 
 function setOscWave(ctx: AudioContext, osc: OscillatorNode, wave: WaveId, duty: number): void {
