@@ -52,6 +52,26 @@ describe("map model", () => {
     expect(validateMapFileJson(serializeMapDoc(doc), 1)).toBe(true);
   });
 
+  it("rectFillFromSnapshot 1×1 writes one cell and leaves the rest from snapshot", () => {
+    const snapshot = new Uint16Array(MAP_COLS * MAP_ROWS);
+    snapshot[5] = 4;
+    snapshot[MAP_COLS + 3] = 2;
+    const cells = rectFillFromSnapshot(snapshot, 7, 8, 7, 8, 9);
+    expect(cells[8 * MAP_COLS + 7]).toBe(9);
+    expect(cells[5]).toBe(4);
+    expect(cells[MAP_COLS + 3]).toBe(2);
+    const doc = rectFillMap(
+      { ...createMapDoc(), selectedTile: 9, tool: "rect", cells: snapshot },
+      snapshot,
+      1,
+      2,
+      1,
+      2,
+    );
+    expect(doc.cells[2 * MAP_COLS + 1]).toBe(9);
+    expect(doc.cells[5]).toBe(4);
+  });
+
   it("rect fills an axis-aligned region", () => {
     let doc = createMapDoc();
     const snapshot = new Uint16Array(doc.cells);

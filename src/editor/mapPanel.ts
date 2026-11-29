@@ -281,8 +281,10 @@ export function mountMapDisk(): MapDisk {
     if (!pos) return;
     hover = pos;
     if (doc.tool === "rect") {
-      rectAnchor = pos;
       rectCellsSnapshot = new Uint16Array(doc.cells);
+      rectAnchor = pos;
+      doc = rectFillMap(doc, rectCellsSnapshot, pos.x, pos.y, pos.x, pos.y);
+      paintUi();
     } else {
       doc = paintMapCell(doc, pos.x, pos.y);
       paintUi();
