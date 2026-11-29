@@ -8,7 +8,7 @@ import { isSfxBankJson, parseSfxBank, serializeSfxBank } from "./src/core/sfx/fo
 const repoRoot = fileURLToPath(new URL(".", import.meta.url));
 const cartScriptPath = resolve(repoRoot, "src/game/carts/hello.script.ts");
 const cartSfxPath = resolve(repoRoot, "src/game/carts/hello.sfx.json");
-const cartSpritePath = resolve(repoRoot, "public/cart-sprite.png");
+const cartSpritePath = resolve(repoRoot, "src/game/carts/hello.sprite.png");
 const MAX_CART_SAVE_BYTES = 256 * 1024;
 const MAX_SPRITE_SAVE_BYTES = 512 * 1024;
 
@@ -22,6 +22,16 @@ function beast2dCartSavePlugin(): Plugin {
         if (url === "/__beast2d/dev" && req.method === "GET") {
           res.statusCode = 200;
           res.end("ok");
+          return;
+        }
+        if (url === "/__beast2d/cart-sprite" && req.method === "GET") {
+          if (!fs.existsSync(cartSpritePath)) {
+            res.statusCode = 404;
+            res.end("not found");
+            return;
+          }
+          res.setHeader("Content-Type", "image/png");
+          res.end(fs.readFileSync(cartSpritePath));
           return;
         }
         if (url === "/__beast2d/save-cart" && req.method === "POST") {

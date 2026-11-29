@@ -14,12 +14,13 @@ import {
   popUndo,
   pushUndo,
   resizeSpriteDoc,
+  spriteGridSizeFromImage,
   toolFromKey,
   type SpriteGridSize,
   type SpriteTool,
 } from "./sprite/spriteModel";
 
-const SPRITE_ASSET_URL = "/cart-sprite.png";
+const SPRITE_ASSET_URL = "/__beast2d/cart-sprite";
 const STORAGE_KEY = "beast2d-sprite-draft";
 
 export type SpriteDisk = {
@@ -314,9 +315,10 @@ export function mountSpriteDisk(): SpriteDisk {
       if (!ctx) return;
       ctx.drawImage(img, 0, 0);
       const data = ctx.getImageData(0, 0, off.width, off.height);
+      const size = spriteGridSizeFromImage(off.width, off.height) ?? doc.size;
       pushBeforeEdit();
-      const cells = cellsFromImageData(data, doc.size, nearestPaletteIndex);
-      doc = { ...doc, cells };
+      doc = resizeSpriteDoc(doc, size);
+      doc = { ...doc, cells: cellsFromImageData(data, size, nearestPaletteIndex) };
       paintUi();
       persistDraft();
     };
@@ -373,10 +375,7 @@ export function mountSpriteDisk(): SpriteDisk {
       if (!ctx) return false;
       ctx.drawImage(img, 0, 0);
       const data = ctx.getImageData(0, 0, off.width, off.height);
-      const size: SpriteGridSize =
-        off.width === off.height && SPRITE_GRID_SIZES.includes(off.width as SpriteGridSize)
-          ? (off.width as SpriteGridSize)
-          : doc.size;
+      const size = spriteGridSizeFromImage(off.width, off.height) ?? doc.size;
       doc = resizeSpriteDoc(doc, size);
       doc = { ...doc, cells: cellsFromImageData(data, size, nearestPaletteIndex) };
       paintUi();

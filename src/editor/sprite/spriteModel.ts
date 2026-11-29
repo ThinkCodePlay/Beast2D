@@ -3,6 +3,13 @@ export type SpriteTool = "pencil" | "eraser" | "bucket" | "eyedropper";
 export const SPRITE_GRID_SIZES = [16, 32, 64] as const;
 export type SpriteGridSize = (typeof SPRITE_GRID_SIZES)[number];
 
+/** Square 16 / 32 / 64 PNGs map to the editor grid; other dimensions keep the current size. */
+export function spriteGridSizeFromImage(width: number, height: number): SpriteGridSize | null {
+  if (width !== height) return null;
+  if (!(SPRITE_GRID_SIZES as readonly number[]).includes(width)) return null;
+  return width as SpriteGridSize;
+}
+
 const MAX_UNDO = 48;
 
 export type SpriteDoc = {

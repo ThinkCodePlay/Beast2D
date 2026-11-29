@@ -8,6 +8,7 @@ import {
   popUndo,
   pushUndo,
   resizeSpriteDoc,
+  spriteGridSizeFromImage,
   toolFromKey,
 } from "../src/editor/sprite/spriteModel";
 
@@ -65,6 +66,13 @@ describe("sprite model", () => {
     expect(toolFromKey("p")).toBe("pencil");
     expect(toolFromKey("G")).toBe("bucket");
     expect(toolFromKey("x")).toBeNull();
+  });
+
+  it("reads grid size from square PNG dimensions", () => {
+    expect(spriteGridSizeFromImage(16, 16)).toBe(16);
+    expect(spriteGridSizeFromImage(32, 32)).toBe(32);
+    expect(spriteGridSizeFromImage(24, 24)).toBeNull();
+    expect(spriteGridSizeFromImage(32, 16)).toBeNull();
   });
 });
 
