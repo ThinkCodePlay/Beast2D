@@ -46,8 +46,7 @@ export async function reloadCartMusicFromUrl(url: string): Promise<void> {
 
 export function playCartMusicLoop(): void {
   const ctx = context();
-  if (!ctx || !decoded) return;
-  halt();
+  if (!ctx || !decoded || source) return;
   source = ctx.createBufferSource();
   source.buffer = decoded;
   source.loop = getMusicSong().loop;
@@ -63,11 +62,26 @@ export function cartMusicReady(): boolean {
   return decoded !== null;
 }
 
-/** After SAVE replaces the WAV on disk, point playback at the new blob. */
+export function cartMusicIsPlaying(): boolean {
+  return source !== null;
+}
+
+/** Start/stop bundled WAV from console view (run view or play screen only). */
+export function syncCartMusicForView(shouldPlay: boolean): void {
+  if (shouldPlay) {
+    playCartMusicLoop();
+    return;
+  }
+  stopCartMusic();
+}
+
+/** Decode a new bounce without starting playback (shell may call sync after). */
 export async function setCartMusicFromBytes(bytes: Uint8Array): Promise<void> {
   const ctx = context();
   if (!ctx) return;
+  const wasPlaying = cartMusicIsPlaying();
+  halt();
   const slice = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   decoded = await ctx.decodeAudioData(slice as ArrayBuffer);
-  playCartMusicLoop();
+  if (wasPlaying) playCartMusicLoop();
 }

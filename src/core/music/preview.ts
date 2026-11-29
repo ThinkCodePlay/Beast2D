@@ -1,8 +1,7 @@
-import { MUSIC_CHANNELS, MUSIC_STEPS } from "./channels";
+import { MUSIC_STEPS } from "./channels";
 import { getMusicSong } from "./bank";
-import { patternChannelToApplied } from "./patternToApplied";
+import { scheduleMusicSong } from "./scheduleSteps";
 import { renderSongToBuffer } from "./render";
-import { scheduleAppliedSfx } from "../sfx/synth";
 import type { MusicSong } from "./types";
 
 type Transport = {
@@ -17,6 +16,7 @@ let audio: AudioContext | null = null;
 let liveNodes: AudioScheduledSourceNode[] = [];
 let playToken = 0;
 let transport: Transport | null = null;
+
 function context(): AudioContext | null {
   const Ctor =
     globalThis.AudioContext ??
@@ -45,6 +45,10 @@ export function stopMusic(): void {
   haltLive();
 }
 
+export function musicPlaying(): boolean {
+  return transport !== null;
+}
+
 export function musicPlayhead(): { step: number; patternStep: number } | null {
   if (!transport) return null;
   const now = transport.clock ? transport.clock.currentTime : performance.now() / 1000;
@@ -66,22 +70,7 @@ function scheduleLivePreview(ctx: AudioContext, song: MusicSong, token: number):
   master.gain.value = 1;
   master.connect(ctx.destination);
 
-  song.chain.forEach((patternIndex, chainIndex) => {
-    const pattern = song.patterns[patternIndex];
-    if (!pattern) return;
-    const patternStart = started + chainIndex * MUSIC_STEPS * stepDur;
-    for (const channel of MUSIC_CHANNELS) {
-      const applied = patternChannelToApplied(channel, pattern.channels[channel]);
-      const voices = scheduleAppliedSfx(ctx, applied, {
-        destination: master,
-        started: patternStart,
-        stepDur,
-        stepCount: MUSIC_STEPS,
-        masterLevel: 0.18,
-      });
-      liveNodes.push(...voices);
-    }
-  });
+  liveNodes = scheduleMusicSong(ctx, song, master, started, 0.18);
 
   const durationMs = totalSteps * stepDur * 1000 + 80;
   window.setTimeout(() => {

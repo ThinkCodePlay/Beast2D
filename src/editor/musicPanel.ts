@@ -1,7 +1,12 @@
 import { MUSIC_CHANNELS, MUSIC_STEPS, type MusicChannelId } from "../core/music/channels";
 import { formatTrackerNote, noteToSemitone } from "../core/music/notes";
 import { getMusicSong, subscribeMusicSong, updateMusicSong } from "../core/music/bank";
-import { bounceMusicWav, musicPlayhead, playMusicPreview, stopMusic } from "../core/music/preview";
+import {
+  bounceMusicWav,
+  musicPlayhead,
+  playMusicPreview,
+  stopMusic,
+} from "../core/music/preview";
 import { buildMusicChain } from "./music/buildMusicChain";
 import { buildMusicGrid } from "./music/buildMusicGrid";
 import { buildMusicHeader } from "./music/buildMusicHeader";
@@ -70,6 +75,7 @@ export function mountMusicDisk(): MusicDisk {
 
     const pattern = song.patterns[selectedPattern];
     const head = musicPlayhead();
+    const playingNow = head !== null;
     const playRow = head?.patternStep ?? -1;
 
     if (pattern) {
@@ -89,7 +95,8 @@ export function mountMusicDisk(): MusicDisk {
     }
 
     gridUi.stepRows.forEach((row, step) => {
-      row.classList.toggle("is-playing-row", step === playRow);
+      row.classList.toggle("is-playing-row", playingNow && step === playRow);
+      row.classList.toggle("is-selected-row", !playingNow && step === selectedStep);
     });
 
     const selectedNote = pattern?.channels[selectedChannel][selectedStep] ?? 0;
@@ -136,15 +143,37 @@ export function mountMusicDisk(): MusicDisk {
     });
   });
 
+  const stopPlayheadLoop = () => {
+    if (frame !== 0) cancelAnimationFrame(frame);
+    frame = 0;
+  };
+
+  const startPlayheadLoop = () => {
+    if (frame !== 0) return;
+    const tick = () => {
+      if (!musicPlayhead()) {
+        playing = false;
+        stopPlayheadLoop();
+        paint();
+        return;
+      }
+      paint();
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  };
+
   const togglePlay = () => {
     if (playing || musicPlayhead()) {
       stopMusic();
       playing = false;
+      stopPlayheadLoop();
       paint();
       return;
     }
     void playMusicPreview().then(() => {
       playing = true;
+      startPlayheadLoop();
       paint();
     });
   };
@@ -153,6 +182,7 @@ export function mountMusicDisk(): MusicDisk {
   header.stopButton.addEventListener("click", () => {
     stopMusic();
     playing = false;
+    stopPlayheadLoop();
     paint();
   });
   header.loopButton.addEventListener("click", () => {
@@ -197,11 +227,6 @@ export function mountMusicDisk(): MusicDisk {
   });
 
   let frame = 0;
-  const loop = () => {
-    frame = requestAnimationFrame(loop);
-    if (!musicPlayhead()) playing = false;
-    paint();
-  };
 
   subscribeMusicSong(paint);
   const layoutObserver = new ResizeObserver(() => {
@@ -215,10 +240,8 @@ export function mountMusicDisk(): MusicDisk {
   return {
     machine,
     setLive(on) {
-      if (on && frame === 0) frame = requestAnimationFrame(loop);
-      if (!on && frame !== 0) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+      if (!on) {
+        stopPlayheadLoop();
         stopMusic();
         playing = false;
       }

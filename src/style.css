@@ -1701,7 +1701,8 @@ body,
   border-bottom: calc(2px * var(--beast-scale)) solid #93be64;
 }
 
-.beast2d-music-tracker-row.is-playing-row {
+.beast2d-music-tracker-row.is-playing-row,
+.beast2d-music-tracker-row.is-selected-row {
   outline: calc(2px * var(--beast-scale)) solid #f1c766;
   outline-offset: -1px;
 }

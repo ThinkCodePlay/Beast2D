@@ -1,11 +1,12 @@
 import { CHIPS, applyChip, type AppliedSfx, type LiveChipId, type SfxSound, type WaveId } from "../sfx/chips";
 import { PITCH_MAX, clampPitch } from "../sfx/grid";
-import { CHANNEL_WAVE, MUSIC_STEPS, NOTE_MIN, noteToHz, type MusicChannelId } from "./channels";
+import { CHANNEL_WAVE, NOTE_MIN, noteToHz, type MusicChannelId } from "./channels";
 
-const MUSIC_KNOBS: SfxSound["knobs"] = {
+/** One-step hit: attack 0 so the step envelope gate is volume-only. */
+const MUSIC_STEP_KNOBS: SfxSound["knobs"] = {
   vol: 200,
-  attack: 8,
-  decay: 200,
+  attack: 0,
+  decay: 40,
   rate: 140,
   slide: 0,
   vibrato: 0,
@@ -23,30 +24,26 @@ function musicNoteToPitch(note: number, chip: LiveChipId): number {
   return clampPitch(t * PITCH_MAX);
 }
 
-export function patternChannelToApplied(
+/** Single-step AppliedSfx for scheduleAppliedSfx with stepCount 1. */
+export function stepChannelToApplied(
   channel: MusicChannelId,
-  steps: number[],
+  note: number,
   cartChip: LiveChipId = "pico",
-): AppliedSfx {
+): AppliedSfx | null {
+  if (channel !== "noise" && note < NOTE_MIN) return null;
+  if (channel === "noise" && note < 1) return null;
   const wave = CHANNEL_WAVE[channel] as WaveId;
-  const pitch = Array.from({ length: MUSIC_STEPS }, (_, index) => {
-    const note = steps[index] ?? 0;
-    if (channel === "noise") return note >= 1 ? musicNoteToPitch(12, cartChip) : 0;
-    return musicNoteToPitch(note, cartChip);
-  });
-  const volume = Array.from({ length: MUSIC_STEPS }, (_, index) => {
-    const note = steps[index] ?? 0;
-    if (channel === "noise") return note >= 1 ? 12 : 0;
-    return note >= NOTE_MIN ? 15 : 0;
-  });
+  const pitchValue =
+    channel === "noise" ? musicNoteToPitch(12, cartChip) : musicNoteToPitch(note, cartChip);
+  const volumeValue = channel === "noise" ? 12 : 15;
   const sound: SfxSound = {
     name: channel,
     chip: null,
     wave,
     loop: false,
-    knobs: { ...MUSIC_KNOBS },
-    pitch,
-    volume,
+    knobs: { ...MUSIC_STEP_KNOBS },
+    pitch: [pitchValue],
+    volume: [volumeValue],
   };
   return applyChip(sound, cartChip);
 }

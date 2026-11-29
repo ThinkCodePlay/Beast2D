@@ -50,6 +50,7 @@ import { mountMusicDisk } from "./musicPanel";
 import { getSfxBank } from "../core/sfx/bank";
 import { serializeSfxBank } from "../core/sfx/format";
 import { getMusicSong } from "../core/music/bank";
+import { syncCartMusicForView } from "../core/music/cartPlayback";
 import { serializeMusicSong } from "../core/music/format";
 
 const STORAGE_KEY = "beast2d-cart-script";
@@ -616,6 +617,10 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     maybeRepaintSfxChrome();
     repaintFloppies();
     if (viewState.screen === "editor" || viewState.screen === "play") pokePlayfield();
+    const cartMusicOn =
+      viewState.screen === "play" ||
+      (viewState.screen === "editor" && viewState.editorMode === "run");
+    syncCartMusicForView(cartMusicOn);
   };
 
   const pokePlayfield = () => {

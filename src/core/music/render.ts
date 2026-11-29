@@ -1,6 +1,4 @@
-import { MUSIC_CHANNELS, MUSIC_STEPS } from "./channels";
-import { patternChannelToApplied } from "./patternToApplied";
-import { scheduleAppliedSfx } from "../sfx/synth";
+import { scheduleMusicSong } from "./scheduleSteps";
 import type { MusicSong } from "./types";
 
 function stepSeconds(tempo: number): number {
@@ -9,36 +7,12 @@ function stepSeconds(tempo: number): number {
 
 export function songDurationSeconds(song: MusicSong): number {
   const stepDur = stepSeconds(song.tempo);
-  return song.chain.length * MUSIC_STEPS * stepDur;
-}
-
-function scheduleSong(
-  ctx: BaseAudioContext,
-  song: MusicSong,
-  destination: AudioNode,
-  started: number,
-): void {
-  const stepDur = stepSeconds(song.tempo);
-  song.chain.forEach((patternIndex, chainIndex) => {
-    const pattern = song.patterns[patternIndex];
-    if (!pattern) return;
-    const patternStart = started + chainIndex * MUSIC_STEPS * stepDur;
-    for (const channel of MUSIC_CHANNELS) {
-      const applied = patternChannelToApplied(channel, pattern.channels[channel]);
-      scheduleAppliedSfx(ctx, applied, {
-        destination,
-        started: patternStart,
-        stepDur,
-        stepCount: MUSIC_STEPS,
-        masterLevel: 0.18,
-      });
-    }
-  });
+  return song.chain.length * 16 * stepDur;
 }
 
 export async function renderSongToBuffer(song: MusicSong): Promise<AudioBuffer> {
   const stepDur = stepSeconds(song.tempo);
-  const totalSteps = song.chain.length * MUSIC_STEPS;
+  const totalSteps = song.chain.length * 16;
   const duration = totalSteps * stepDur + 0.08;
   const sampleRate = 44100;
   const Ctx =
@@ -51,6 +25,20 @@ export async function renderSongToBuffer(song: MusicSong): Promise<AudioBuffer> 
   const master = offline.createGain();
   master.gain.value = 1;
   master.connect(offline.destination);
-  scheduleSong(offline, song, master, 0.02);
+  scheduleMusicSong(offline, song, master, 0.02, 0.18);
   return offline.startRendering();
+}
+
+/** RMS in [startSec, endSec) for bounce tests. */
+export function bufferRmsInRange(buffer: AudioBuffer, startSec: number, endSec: number): number {
+  const data = buffer.getChannelData(0);
+  const start = Math.max(0, Math.floor(startSec * buffer.sampleRate));
+  const end = Math.min(data.length, Math.floor(endSec * buffer.sampleRate));
+  if (end <= start) return 0;
+  let sum = 0;
+  for (let index = start; index < end; index += 1) {
+    const sample = data[index] ?? 0;
+    sum += sample * sample;
+  }
+  return Math.sqrt(sum / (end - start));
 }
