@@ -140,30 +140,47 @@ export function mountSpriteDisk(): SpriteDisk {
 
   function syncMetrics(): void {
     syncSfxBoardMetrics(machine);
-    for (const btn of toolButtons.values()) {
-      btn.style.width = "var(--sfx-key-w)";
-      btn.style.height = "var(--sfx-key-h)";
-      btn.style.minWidth = "var(--sfx-key-w)";
-      btn.style.minHeight = "var(--sfx-key-h)";
-    }
-    zoomIn.style.width = "var(--sfx-key-w)";
-    zoomIn.style.height = "var(--sfx-key-h)";
-    zoomOut.style.width = "var(--sfx-key-w)";
-    zoomOut.style.height = "var(--sfx-key-h)";
-    importBtn.style.width = "var(--sfx-key-w)";
-    importBtn.style.height = "var(--sfx-key-h)";
-    for (const btn of sizeButtons.values()) {
-      btn.style.width = "var(--sfx-key-w)";
-      btn.style.height = "var(--sfx-key-h)";
-    }
-    const keyW =
-      Number.parseInt(getComputedStyle(machine).getPropertyValue("--sfx-key-w"), 10) ||
-      PRESET_SPRITE_W;
-    const swatch = Math.max(12, Math.round(keyW * 0.55));
-    for (const btn of swatches.values()) {
-      btn.style.width = `${swatch}px`;
-      btn.style.height = `${swatch}px`;
-    }
+    const chrome =
+      Number.parseInt(getComputedStyle(machine).getPropertyValue("--beast-scale"), 10) ||
+      Number.parseInt(getComputedStyle(document.documentElement).getPropertyValue("--beast-scale"), 10) ||
+      1;
+    const keyWBase =
+      Number.parseInt(getComputedStyle(machine).getPropertyValue("--sfx-key-w"), 10) || PRESET_SPRITE_W;
+    const keyHBase =
+      Number.parseInt(getComputedStyle(machine).getPropertyValue("--sfx-key-h"), 10) ||
+      Math.round(keyWBase * (28 / 32));
+    const gap =
+      Number.parseFloat(getComputedStyle(machine).getPropertyValue("--sfx-gap").replace("px", "")) || 4 * chrome;
+    const toolCount = tools.childElementCount;
+    const toolsW = tools.clientWidth;
+    const fitW =
+      toolCount > 0 ? Math.floor((toolsW - Math.max(0, toolCount - 1) * gap) / toolCount) : keyWBase;
+    const keyW = Math.max(chrome * 6, Math.min(keyWBase, fitW));
+    const keyH = Math.max(chrome * 5, Math.round(keyHBase * (keyW / keyWBase)));
+    const fontPx = Math.max(chrome * 5, Math.min(10 * chrome * (keyW / keyWBase), keyH * 0.45));
+    machine.style.setProperty("--sprite-tool-font", `${fontPx}px`);
+    const sizeTools = (btn: HTMLElement) => {
+      btn.style.width = `${keyW}px`;
+      btn.style.height = `${keyH}px`;
+      btn.style.minWidth = `${keyW}px`;
+      btn.style.minHeight = `${keyH}px`;
+    };
+    for (const btn of toolButtons.values()) sizeTools(btn);
+    sizeTools(zoomIn);
+    sizeTools(zoomOut);
+    sizeTools(importBtn);
+    for (const btn of sizeButtons.values()) sizeTools(btn);
+
+    const swatchGap = Math.max(1, 2 * chrome);
+    machine.style.setProperty("--sprite-swatch-gap", `${swatchGap}px`);
+    const paletteW = paletteRow.clientWidth;
+    const swatchCount = BEAST2D16_LIST.length;
+    const rowFit =
+      paletteW > 0
+        ? Math.floor((paletteW - (swatchCount - 1) * swatchGap) / swatchCount) - 4 * chrome
+        : keyWBase;
+    const swatch = Math.max(8, Math.min(Math.round(keyWBase * 0.55), rowFit));
+    machine.style.setProperty("--sprite-swatch-size", `${swatch}px`);
   }
 
   function persistDraft(): void {

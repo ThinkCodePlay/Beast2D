@@ -376,11 +376,13 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       const columnW = Math.min(maxPreview, frameW + padX * 2);
       columnFlex = `0 0 ${columnW}px`;
     }
-    const sfxEdit =
+    const wideToolEdit =
       viewState.screen === "editor" &&
-      viewState.activeTool === "SFX" &&
-      viewState.editorMode !== "run";
-    const key = `${fontScale}:${frameW}:${frameH}:${columnFlex}:${playing ? 1 : 0}:${sfxEdit ? 1 : 0}`;
+      viewState.editorMode !== "run" &&
+      (viewState.activeTool === "SFX" ||
+        viewState.activeTool === "SPRITE" ||
+        viewState.activeTool === "MUSIC");
+    const key = `${fontScale}:${frameW}:${frameH}:${columnFlex}:${playing ? 1 : 0}:${wideToolEdit ? 1 : 0}:${wideToolEdit ? viewState.activeTool : ""}`;
     if (key === layoutKey) {
       maybeRepaintSfxChrome();
       return;
@@ -388,7 +390,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     layoutKey = key;
     previewFrame.style.width = `${frameW}px`;
     previewFrame.style.height = `${frameH}px`;
-    if (sfxEdit) {
+    if (wideToolEdit) {
       editorColumn.style.flex = "0 0 62%";
       previewColumn.style.flex = "0 0 36%";
     } else {
@@ -520,6 +522,11 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     previewColumn.classList.toggle("beast2d-preview-column-bank", showSfx && !sfxPreviewGame);
     workspace.classList.toggle("beast2d-workspace-sfx", showSfx);
     workspace.classList.toggle("beast2d-workspace-sfx-run", sfxPreviewGame);
+    const wideToolLayout =
+      onEditorScreen &&
+      viewState.editorMode !== "run" &&
+      (viewState.activeTool === "SFX" || viewState.activeTool === "SPRITE" || viewState.activeTool === "MUSIC");
+    workspace.classList.toggle("beast2d-workspace-wide-tool", wideToolLayout);
     editorColumn.classList.toggle("beast2d-editor-column-sfx", showSfx);
     sfxDisk.setLive(showSfx);
     if (showCode && viewState.editorMode === "code") {

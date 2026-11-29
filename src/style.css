@@ -54,7 +54,8 @@ body,
   font-smooth: never;
 }
 
-.beast2d-console:has(.beast2d-workspace-sfx) {
+.beast2d-console:has(.beast2d-workspace-sfx),
+.beast2d-console:has(.beast2d-workspace-wide-tool) {
   height: min(696px, 100%);
 }
 
@@ -1496,35 +1497,42 @@ body,
 
 .beast2d-sprite-tools {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-end;
   gap: var(--sfx-gap);
   flex: 0 0 auto;
   width: 100%;
+  min-width: 0;
 }
 
 .beast2d-sprite-labeled-btn {
   font-family: "Monogram", ui-monospace, monospace;
-  font-size: calc(10px * var(--beast-scale) * var(--sfx-key-scale, 1));
+  font-size: var(--sprite-tool-font, calc(10px * var(--beast-scale) * var(--sfx-key-scale, 1)));
   color: #1f1424;
   background: #f4ead2;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   flex: 0 0 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 calc(1px * var(--beast-scale));
 }
 
 .beast2d-sprite-labeled-btn.is-selected {
   background: #f1c766;
-  box-shadow: inset calc(-1px * var(--beast-scale)) calc(-1px * var(--beast-scale)) 0 #c9a040;
+  box-shadow: calc(1px * var(--beast-scale)) calc(1px * var(--beast-scale)) 0 #e28649;
+  transform: translateY(calc(1px * var(--beast-scale)));
 }
 
 .beast2d-sprite-palette {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: calc(2px * var(--beast-scale));
+  justify-content: flex-start;
+  gap: var(--sprite-swatch-gap, calc(2px * var(--beast-scale)));
   flex: 0 0 auto;
   width: 100%;
   padding: calc(2px * var(--beast-scale)) 0;
+  overflow: visible;
 }
 
 .beast2d-sprite-swatch {
@@ -1535,6 +1543,8 @@ body,
   cursor: pointer;
   flex: 0 0 auto;
   image-rendering: pixelated;
+  width: var(--sprite-swatch-size, calc(14px * var(--beast-scale)));
+  height: var(--sprite-swatch-size, calc(14px * var(--beast-scale)));
 }
 
 .beast2d-sprite-stage {
