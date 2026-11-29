@@ -357,6 +357,13 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     const padY = 8;
     const consoleW = consoleFrame.clientWidth;
     const workH = workspace.clientHeight;
+    const workspaceW = workspace.clientWidth > 0 ? workspace.clientWidth : consoleW;
+    const wideToolEdit =
+      viewState.screen === "editor" &&
+      viewState.editorMode !== "run" &&
+      (viewState.activeTool === "SFX" ||
+        viewState.activeTool === "SPRITE" ||
+        viewState.activeTool === "MUSIC");
     let frameW: number;
     let frameH: number;
     let columnFlex: string;
@@ -365,6 +372,15 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       frameW = DISPLAY_WIDTH * scale;
       frameH = DISPLAY_HEIGHT * scale;
       columnFlex = "1 1 auto";
+    } else if (wideToolEdit) {
+      const previewColumnW = Math.floor(workspaceW * 0.36);
+      const scale = fitPreviewScale(
+        Math.max(0, previewColumnW - padX * 2),
+        Math.max(0, workH - padY * 2),
+      );
+      frameW = DISPLAY_WIDTH * scale;
+      frameH = DISPLAY_HEIGHT * scale;
+      columnFlex = "0 0 36%";
     } else {
       const twoXColumn = DISPLAY_WIDTH * 2 + padX * 2;
       const editorShare = Math.floor(consoleW * 0.45);
@@ -376,12 +392,6 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       const columnW = Math.min(maxPreview, frameW + padX * 2);
       columnFlex = `0 0 ${columnW}px`;
     }
-    const wideToolEdit =
-      viewState.screen === "editor" &&
-      viewState.editorMode !== "run" &&
-      (viewState.activeTool === "SFX" ||
-        viewState.activeTool === "SPRITE" ||
-        viewState.activeTool === "MUSIC");
     const key = `${fontScale}:${frameW}:${frameH}:${columnFlex}:${playing ? 1 : 0}:${wideToolEdit ? 1 : 0}:${wideToolEdit ? viewState.activeTool : ""}`;
     if (key === layoutKey) {
       maybeRepaintSfxChrome();
