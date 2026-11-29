@@ -2,33 +2,17 @@ import { el, pressable } from "../sfx/buildDom";
 
 export type MusicChainUi = {
   chainBar: HTMLElement;
-  patternButtons: HTMLButtonElement[];
   chainSlots: HTMLButtonElement[];
   addChain: HTMLButtonElement;
 };
 
 export function buildMusicChain(
-  onPatternSelect: (index: number) => void,
   onChainSelect: (index: number) => void,
   onAddChain: () => void,
 ): MusicChainUi {
   const chainBar = el("div", "beast2d-music-chain-bar");
 
-  const patternTitle = el("span", "beast2d-music-section-label", "PAT");
-  chainBar.append(patternTitle);
-  const patternButtons: HTMLButtonElement[] = [];
-  for (let index = 0; index < 4; index += 1) {
-    const btn = el("button", "beast2d-sfx-btn beast2d-music-plain-btn beast2d-music-chain-btn") as HTMLButtonElement;
-    btn.type = "button";
-    btn.textContent = `P${index}`;
-    btn.dataset.pattern = String(index);
-    pressable(btn);
-    btn.addEventListener("click", () => onPatternSelect(index));
-    patternButtons.push(btn);
-    chainBar.append(btn);
-  }
-
-  const songTitle = el("span", "beast2d-music-section-label beast2d-music-section-label-song", "SONG");
+  const songTitle = el("span", "beast2d-music-section-label", "SONG");
   chainBar.append(songTitle);
   const chainSlots: HTMLButtonElement[] = [];
   for (let index = 0; index < 8; index += 1) {
@@ -50,5 +34,5 @@ export function buildMusicChain(
   addChain.addEventListener("click", onAddChain);
   chainBar.append(addChain);
 
-  return { chainBar, patternButtons, chainSlots, addChain };
+  return { chainBar, chainSlots, addChain };
 }

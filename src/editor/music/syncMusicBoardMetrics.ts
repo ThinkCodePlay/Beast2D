@@ -31,7 +31,7 @@ export function syncMusicBoardMetrics(machine: HTMLElement, body?: HTMLElement):
   const keyH = PRESET_SPRITE_H * keyScale * chrome;
 
   const transportW = 3 * keyW + 2 * keyGap;
-  const chainReserve = 280 * chrome;
+  const chainReserve = 200 * chrome;
   const topGaps = 4 * keyGap;
   const lcdMin = 40 * chrome;
   const lcdMax = Math.max(lcdMin, innerW - transportW - chainReserve - topGaps - 96 * chrome);

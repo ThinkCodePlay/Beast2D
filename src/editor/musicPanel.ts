@@ -38,10 +38,6 @@ export function mountMusicDisk(): MusicDisk {
   const gridUi = buildMusicGrid();
   const chainUi = buildMusicChain(
     (index) => {
-      selectedPattern = index;
-      paint();
-    },
-    (index) => {
       selectedChainSlot = index;
       paint();
     },
@@ -73,6 +69,7 @@ export function mountMusicDisk(): MusicDisk {
     }
     header.loopButton.classList.toggle("is-selected", song.loop);
     header.tempoReadout.textContent = String(song.tempo);
+    header.patReadout.textContent = String(selectedPattern).padStart(2, "0");
     syncMusicBoardMetrics(machine, body);
 
     const pattern = song.patterns[selectedPattern];
@@ -104,11 +101,6 @@ export function mountMusicDisk(): MusicDisk {
     const selectedNote = pattern?.channels[selectedChannel][selectedStep] ?? 0;
     const activeSemitone = selectedNote > 0 ? noteToSemitone(selectedNote) : null;
     pianoUi.setActiveSemitone(activeSemitone);
-
-    chainUi.patternButtons.forEach((btn, index) => {
-      btn.classList.toggle("is-selected", index === selectedPattern);
-      btn.hidden = index >= song.patterns.length;
-    });
 
     chainUi.chainSlots.forEach((btn, index) => {
       const patternIndex = song.chain[index];
@@ -201,6 +193,15 @@ export function mountMusicDisk(): MusicDisk {
     updateMusicSong((song) => {
       song.tempo = Math.min(200, song.tempo + 5);
     });
+  });
+  header.patDown.addEventListener("click", () => {
+    selectedPattern = Math.max(0, selectedPattern - 1);
+    paint();
+  });
+  header.patUp.addEventListener("click", () => {
+    const song = getMusicSong();
+    selectedPattern = Math.min(song.patterns.length - 1, selectedPattern + 1);
+    paint();
   });
   header.nameInput.addEventListener("input", () => {
     const value = header.nameInput.value.slice(0, 16);
