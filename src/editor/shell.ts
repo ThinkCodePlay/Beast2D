@@ -46,12 +46,14 @@ import { clockText } from "./clock";
 import { paintEmptySlot, paintHomeFloppy, paintToolFloppy } from "./pixelArt";
 import { loadEditorCart } from "./editorCart";
 import { mountSfxDisk } from "./sfxPanel";
+import { mountSpriteDisk } from "./spritePanel";
 import { getSfxBank } from "../core/sfx/bank";
 import { serializeSfxBank } from "../core/sfx/format";
 
 const STORAGE_KEY = "beast2d-cart-script";
 const DEV_PING = "/__beast2d/dev";
 const SAVE_URL = "/__beast2d/save-cart";
+const SAVE_SPRITE_URL = "/__beast2d/save-sprite";
 
 export type CartEditorOptions = {
   appRoot: HTMLElement;
@@ -304,6 +306,10 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
   editorColumn.append(sfxDisk.machine);
   sfxDisk.machine.hidden = true;
 
+  const spriteDisk = mountSpriteDisk();
+  editorColumn.append(spriteDisk.machine);
+  spriteDisk.machine.hidden = true;
+
   const previewColumn = document.createElement("div");
   previewColumn.className = "beast2d-preview-column";
   const sfxBankMount = document.createElement("div");
@@ -333,6 +339,9 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     if (viewState.screen === "editor" && viewState.activeTool === "SFX") {
       sfxDisk.repaintChrome();
     }
+    if (viewState.screen === "editor" && viewState.activeTool === "SPRITE") {
+      spriteDisk.repaintChrome();
+    }
   };
   const layoutPreview = () => {
     const fontScale = chromeFontScale(window.innerHeight, window.innerWidth);
@@ -348,6 +357,13 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     const padY = 8;
     const consoleW = consoleFrame.clientWidth;
     const workH = workspace.clientHeight;
+    const workspaceW = workspace.clientWidth > 0 ? workspace.clientWidth : consoleW;
+    const wideToolEdit =
+      viewState.screen === "editor" &&
+      viewState.editorMode !== "run" &&
+      (viewState.activeTool === "SFX" ||
+        viewState.activeTool === "SPRITE" ||
+        viewState.activeTool === "MUSIC");
     let frameW: number;
     let frameH: number;
     let columnFlex: string;
@@ -356,6 +372,15 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       frameW = DISPLAY_WIDTH * scale;
       frameH = DISPLAY_HEIGHT * scale;
       columnFlex = "1 1 auto";
+    } else if (wideToolEdit) {
+      const previewColumnW = Math.floor(workspaceW * 0.36);
+      const scale = fitPreviewScale(
+        Math.max(0, previewColumnW - padX * 2),
+        Math.max(0, workH - padY * 2),
+      );
+      frameW = DISPLAY_WIDTH * scale;
+      frameH = DISPLAY_HEIGHT * scale;
+      columnFlex = "0 0 36%";
     } else {
       const twoXColumn = DISPLAY_WIDTH * 2 + padX * 2;
       const editorShare = Math.floor(consoleW * 0.45);
@@ -367,11 +392,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       const columnW = Math.min(maxPreview, frameW + padX * 2);
       columnFlex = `0 0 ${columnW}px`;
     }
-    const sfxEdit =
-      viewState.screen === "editor" &&
-      viewState.activeTool === "SFX" &&
-      viewState.editorMode !== "run";
-    const key = `${fontScale}:${frameW}:${frameH}:${columnFlex}:${playing ? 1 : 0}:${sfxEdit ? 1 : 0}`;
+    const key = `${fontScale}:${frameW}:${frameH}:${columnFlex}:${playing ? 1 : 0}:${wideToolEdit ? 1 : 0}:${wideToolEdit ? viewState.activeTool : ""}`;
     if (key === layoutKey) {
       maybeRepaintSfxChrome();
       return;
@@ -379,7 +400,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     layoutKey = key;
     previewFrame.style.width = `${frameW}px`;
     previewFrame.style.height = `${frameH}px`;
-    if (sfxEdit) {
+    if (wideToolEdit) {
       editorColumn.style.flex = "0 0 62%";
       previewColumn.style.flex = "0 0 36%";
     } else {
@@ -498,17 +519,24 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
   const syncEditorPanes = () => {
     const onEditorScreen = viewState.screen === "editor";
     const showSfx = onEditorScreen && viewState.activeTool === "SFX";
+    const showSprite = onEditorScreen && viewState.activeTool === "SPRITE";
     const showCode = onEditorScreen && viewState.activeTool === "CODE";
-    const showStub = onEditorScreen && !showCode && !showSfx;
+    const showStub = onEditorScreen && !showCode && !showSfx && !showSprite;
     codePanel.hidden = !showCode;
     stubPanel.hidden = !showStub;
     sfxDisk.machine.hidden = !showSfx;
+    spriteDisk.machine.hidden = !showSprite;
     const sfxPreviewGame = showSfx && viewState.editorMode === "run";
     sfxBankMount.hidden = !showSfx || sfxPreviewGame;
     previewFrame.hidden = showSfx && !sfxPreviewGame;
     previewColumn.classList.toggle("beast2d-preview-column-bank", showSfx && !sfxPreviewGame);
     workspace.classList.toggle("beast2d-workspace-sfx", showSfx);
     workspace.classList.toggle("beast2d-workspace-sfx-run", sfxPreviewGame);
+    const wideToolLayout =
+      onEditorScreen &&
+      viewState.editorMode !== "run" &&
+      (viewState.activeTool === "SFX" || viewState.activeTool === "SPRITE" || viewState.activeTool === "MUSIC");
+    workspace.classList.toggle("beast2d-workspace-wide-tool", wideToolLayout);
     editorColumn.classList.toggle("beast2d-editor-column-sfx", showSfx);
     sfxDisk.setLive(showSfx);
     if (showCode && viewState.editorMode === "code") {
@@ -532,7 +560,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     }
     breadcrumb.textContent = `BEAST2D OS > ${disk.title}`;
     const editorTool = viewState.activeTool;
-    saveButton.hidden = editorTool !== "CODE" && editorTool !== "SFX";
+    saveButton.hidden = editorTool !== "CODE" && editorTool !== "SFX" && editorTool !== "SPRITE";
     runButton.hidden = editorTool !== "CODE" && editorTool !== "SFX";
   };
 
@@ -560,6 +588,17 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
           ["↑↓", "slot"],
           ["C", "chip"],
           ["D", "dice"],
+          ["TAB", "next disk"],
+        ]);
+        return;
+      }
+      if (viewState.activeTool === "SPRITE") {
+        footer.innerHTML = hint([
+          ["P", "pen"],
+          ["E", "erase"],
+          ["G", "fill"],
+          ["I", "drop"],
+          ["Z", "undo"],
           ["TAB", "next disk"],
         ]);
         return;
@@ -754,6 +793,24 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     },
     async saveSource() {
       if (!saveEnabled) return;
+      if (viewState.activeTool === "SPRITE") {
+        try {
+          const png = await spriteDisk.savePng();
+          const response = await fetch(SAVE_SPRITE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ png }),
+          });
+          if (!response.ok) {
+            shell.setError("Sprite save failed");
+            return;
+          }
+          shell.clearError();
+        } catch {
+          shell.setError("Sprite save failed");
+        }
+        return;
+      }
       const response = await fetch(SAVE_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -791,6 +848,8 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
         bootOverlay.addEventListener("click", dismissBoot);
         window.addEventListener("keydown", dismissBootKey);
       }
+
+      await spriteDisk.loadInitial();
 
       if (playOnly) {
         await playSelected();
@@ -866,6 +925,10 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
 
       if (viewState.screen === "editor") {
         if (viewState.activeTool === "SFX" && sfxDisk.handleKey(event)) {
+          event.preventDefault();
+          return;
+        }
+        if (viewState.activeTool === "SPRITE" && spriteDisk.handleKey(event)) {
           event.preventDefault();
           return;
         }
