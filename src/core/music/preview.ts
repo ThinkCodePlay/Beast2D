@@ -1,6 +1,8 @@
-import { MUSIC_STEPS } from "./channels";
+import { MUSIC_CHANNELS, MUSIC_STEPS } from "./channels";
 import { getMusicSong } from "./bank";
+import { patternChannelToApplied } from "./patternToApplied";
 import { renderSongToBuffer } from "./render";
+import { scheduleAppliedSfx } from "../sfx/synth";
 import type { MusicSong } from "./types";
 
 type Transport = {
@@ -12,16 +14,9 @@ type Transport = {
 };
 
 let audio: AudioContext | null = null;
-let wavSource: AudioBufferSourceNode | null = null;
+let liveNodes: AudioScheduledSourceNode[] = [];
 let playToken = 0;
 let transport: Transport | null = null;
-let cachedSongKey = "";
-let cachedBuffer: AudioBuffer | null = null;
-
-function songKey(song: MusicSong): string {
-  return JSON.stringify(song);
-}
-
 function context(): AudioContext | null {
   const Ctor =
     globalThis.AudioContext ??
@@ -32,22 +27,22 @@ function context(): AudioContext | null {
   return audio;
 }
 
-function halt(): void {
-  if (wavSource) {
+function haltLive(): void {
+  for (const node of liveNodes) {
     try {
-      wavSource.stop();
+      node.stop();
     } catch {
       /* already stopped */
     }
-    wavSource.disconnect();
-    wavSource = null;
+    node.disconnect();
   }
+  liveNodes = [];
   transport = null;
 }
 
 export function stopMusic(): void {
   playToken += 1;
-  halt();
+  haltLive();
 }
 
 export function musicPlayhead(): { step: number; patternStep: number } | null {
@@ -61,28 +56,54 @@ export function musicPlayhead(): { step: number; patternStep: number } | null {
   return { step: wrapped, patternStep: wrapped % MUSIC_STEPS };
 }
 
-async function ensureBuffer(song: MusicSong): Promise<AudioBuffer | null> {
-  const key = songKey(song);
-  if (cachedBuffer && cachedSongKey === key) return cachedBuffer;
-  try {
-    cachedBuffer = await renderSongToBuffer(song);
-    cachedSongKey = key;
-    return cachedBuffer;
-  } catch {
-    return null;
-  }
+function scheduleLivePreview(ctx: AudioContext, song: MusicSong, token: number): void {
+  const stepDur = (60 / song.tempo) / 4;
+  const totalSteps = song.chain.length * MUSIC_STEPS;
+  const started = ctx.currentTime + 0.02;
+  transport = { started, stepDur, totalSteps, loop: song.loop, clock: ctx };
+
+  const master = ctx.createGain();
+  master.gain.value = 1;
+  master.connect(ctx.destination);
+
+  song.chain.forEach((patternIndex, chainIndex) => {
+    const pattern = song.patterns[patternIndex];
+    if (!pattern) return;
+    const patternStart = started + chainIndex * MUSIC_STEPS * stepDur;
+    for (const channel of MUSIC_CHANNELS) {
+      const applied = patternChannelToApplied(channel, pattern.channels[channel]);
+      const voices = scheduleAppliedSfx(ctx, applied, {
+        destination: master,
+        started: patternStart,
+        stepDur,
+        stepCount: MUSIC_STEPS,
+        masterLevel: 0.18,
+      });
+      liveNodes.push(...voices);
+    }
+  });
+
+  const durationMs = totalSteps * stepDur * 1000 + 80;
+  window.setTimeout(() => {
+    if (playToken !== token) return;
+    if (song.loop) {
+      haltLive();
+      scheduleLivePreview(ctx, song, token);
+      return;
+    }
+    haltLive();
+  }, durationMs);
 }
 
-/** Bounce and play the rendered WAV (not a live multi-channel synth). */
+/** Live preview via the SFX synth scheduler (same path as bounce). */
 export async function playMusicPreview(): Promise<void> {
   const song = getMusicSong();
-  const buffer = await ensureBuffer(song);
   stopMusic();
   const token = playToken;
   const stepDur = (60 / song.tempo) / 4;
   const totalSteps = song.chain.length * MUSIC_STEPS;
   const ctx = context();
-  if (!buffer || !ctx) {
+  if (!ctx) {
     transport = {
       started: performance.now() / 1000,
       stepDur,
@@ -92,27 +113,11 @@ export async function playMusicPreview(): Promise<void> {
     };
     return;
   }
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.connect(ctx.destination);
-  wavSource = source;
-  const started = ctx.currentTime + 0.02;
-  transport = { started, stepDur, totalSteps, loop: song.loop, clock: ctx };
-  source.onended = () => {
-    if (playToken !== token) return;
-    if (song.loop) {
-      void playMusicPreview();
-      return;
-    }
-    halt();
-  };
-  source.start(started);
+  scheduleLivePreview(ctx, song, token);
 }
 
 export async function bounceMusicWav(song: MusicSong): Promise<Uint8Array> {
   const { encodeWav } = await import("./wav");
   const buffer = await renderSongToBuffer(song);
-  cachedBuffer = buffer;
-  cachedSongKey = songKey(song);
   return encodeWav(buffer);
 }

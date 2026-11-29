@@ -18,7 +18,9 @@ import { mountCartEditor } from "./editor/shell";
 import { CART_MUSIC_STORAGE_KEY, initMusicSong } from "./core/music/bank";
 import { CART_SFX_STORAGE_KEY, initSfxBank } from "./core/sfx/bank";
 import helloMusic from "./game/carts/hello.music.json";
+import helloMusicWav from "./game/carts/hello.music.wav?url";
 import helloSfx from "./game/carts/hello.sfx.json";
+import { initCartMusic, playCartMusicLoop, stopCartMusic } from "./core/music/cartPlayback";
 import "./style.css";
 
 const CART_SCRIPT_STORAGE_KEY = "beast2d-cart-script";
@@ -44,6 +46,7 @@ if (bootstrapParams.get("resetCart") === "1") {
 
 initSfxBank(helloSfx);
 initMusicSong(helloMusic);
+void initCartMusic(helloMusicWav);
 
 engine
   .bootstrap(container)
@@ -70,11 +73,14 @@ engine
         shell.showCode();
         shell.setError(message, line, true);
       });
+      stopCartMusic();
       game.registerLevel("helloCart", new CartLevel(engine, guarded));
       await game.loadLevel("helloCart");
+      playCartMusicLoop();
     };
 
     const loadLevel = async (levelId: string) => {
+      stopCartMusic();
       game.resume();
       await game.loadLevel(levelId);
     };
