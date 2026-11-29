@@ -578,7 +578,8 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       if (viewState.activeTool === "MUSIC") {
         footer.innerHTML = hint([
           ["SPACE", "play"],
-          ["↑↓", "pattern"],
+          ["↑↓", "step"],
+          ["←→", "ch"],
           ["TAB", "next disk"],
         ]);
         return;

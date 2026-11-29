@@ -1,9 +1,11 @@
-import { MUSIC_CHANNELS, MUSIC_STEPS } from "../core/music/channels";
+import { MUSIC_CHANNELS, MUSIC_STEPS, type MusicChannelId } from "../core/music/channels";
+import { formatTrackerNote, noteToSemitone } from "../core/music/notes";
 import { getMusicSong, subscribeMusicSong, updateMusicSong } from "../core/music/bank";
 import { bounceMusicWav, musicPlayhead, playMusicPreview, stopMusic } from "../core/music/preview";
 import { buildMusicChain } from "./music/buildMusicChain";
 import { buildMusicGrid } from "./music/buildMusicGrid";
 import { buildMusicHeader } from "./music/buildMusicHeader";
+import { buildMusicPiano } from "./music/buildMusicPiano";
 import { syncMusicBoardMetrics } from "./music/syncMusicBoardMetrics";
 
 export type MusicDisk = {
@@ -17,13 +19,17 @@ export type MusicDisk = {
 export function mountMusicDisk(): MusicDisk {
   let selectedPattern = 0;
   let selectedChainSlot = 0;
+  let selectedChannel: MusicChannelId = "sq1";
+  let selectedStep = 0;
   let lastBounceBase64: string | null = null;
+  let playing = false;
 
   const machine = document.createElement("section");
   machine.className = "beast2d-music";
   machine.setAttribute("aria-label", "MUSIC");
 
   const header = buildMusicHeader();
+  const pianoUi = buildMusicPiano();
   const gridUi = buildMusicGrid();
   const chainUi = buildMusicChain(
     (index) => {
@@ -41,7 +47,16 @@ export function mountMusicDisk(): MusicDisk {
     },
   );
 
-  machine.append(header.top, chainUi.chainBar, gridUi.grid);
+  const body = document.createElement("div");
+  body.className = "beast2d-music-body";
+  body.append(pianoUi.piano, gridUi.workspace);
+  machine.append(header.top, body, chainUi.chainBar);
+
+  function setSelection(channel: MusicChannelId, step: number): void {
+    selectedChannel = channel;
+    selectedStep = step;
+    paint();
+  }
 
   function paint(): void {
     const song = getMusicSong();
@@ -50,9 +65,13 @@ export function mountMusicDisk(): MusicDisk {
     }
     header.loopButton.classList.toggle("is-selected", song.loop);
     header.tempoReadout.textContent = String(song.tempo);
+    header.patReadout.textContent = String(selectedPattern).padStart(2, "0");
     syncMusicBoardMetrics(machine);
 
     const pattern = song.patterns[selectedPattern];
+    const head = musicPlayhead();
+    const playRow = head?.patternStep ?? -1;
+
     if (pattern) {
       for (const channel of MUSIC_CHANNELS) {
         const row = pattern.channels[channel];
@@ -60,12 +79,22 @@ export function mountMusicDisk(): MusicDisk {
           const cell = gridUi.cells.get(`${channel}:${step}`);
           if (!cell) continue;
           const note = row[step] ?? 0;
+          const selected = channel === selectedChannel && step === selectedStep;
           cell.classList.toggle("is-on", note > 0);
+          cell.classList.toggle("is-selected", selected);
           cell.dataset.note = String(note);
-          cell.textContent = note > 0 ? String(note) : "";
+          cell.textContent = formatTrackerNote(note, channel);
         }
       }
     }
+
+    gridUi.stepRows.forEach((row, step) => {
+      row.classList.toggle("is-playing-row", step === playRow);
+    });
+
+    const selectedNote = pattern?.channels[selectedChannel][selectedStep] ?? 0;
+    const activeSemitone = selectedNote > 0 ? noteToSemitone(selectedNote) : null;
+    pianoUi.setActiveSemitone(activeSemitone);
 
     chainUi.patternButtons.forEach((btn, index) => {
       btn.classList.toggle("is-selected", index === selectedPattern);
@@ -81,39 +110,51 @@ export function mountMusicDisk(): MusicDisk {
         btn.classList.toggle("is-selected", index === selectedChainSlot);
       }
     });
-
-    paintPlayhead();
   }
 
-  function paintPlayhead(): void {
-    const head = musicPlayhead();
-    if (!head) {
-      gridUi.playhead.classList.remove("is-on");
-      gridUi.cells.forEach((cell) => cell.classList.remove("is-playing-step"));
-      return;
-    }
-    gridUi.playhead.classList.add("is-on");
-    gridUi.playhead.style.left = `${((head.patternStep + 0.5) / MUSIC_STEPS) * 100}%`;
-    gridUi.cells.forEach((cell, key) => {
-      const step = Number(key.split(":")[1]);
-      cell.classList.toggle("is-playing-step", step === head.patternStep);
-    });
-  }
+  gridUi.bindCells(
+    (channel, step) => setSelection(channel, step),
+    (channel, step) => {
+      updateMusicSong((song) => {
+        const pattern = song.patterns[selectedPattern];
+        if (!pattern) return;
+        pattern.channels[channel][step] = 0;
+      });
+      setSelection(channel, step);
+    },
+  );
 
-  gridUi.bindCells((channel, step, next) => {
+  pianoUi.bindKeys((noteIndex) => {
     updateMusicSong((song) => {
       const pattern = song.patterns[selectedPattern];
       if (!pattern) return;
-      const id = channel as (typeof MUSIC_CHANNELS)[number];
-      if (!MUSIC_CHANNELS.includes(id)) return;
-      pattern.channels[id][step] = next;
+      if (selectedChannel === "noise") {
+        pattern.channels.noise[selectedStep] = 1;
+        return;
+      }
+      pattern.channels[selectedChannel][selectedStep] = noteIndex;
     });
   });
 
-  header.playButton.addEventListener("click", () => {
-    void playMusicPreview();
+  const togglePlay = () => {
+    if (playing || musicPlayhead()) {
+      stopMusic();
+      playing = false;
+      paint();
+      return;
+    }
+    void playMusicPreview().then(() => {
+      playing = true;
+      paint();
+    });
+  };
+
+  header.playButton.addEventListener("click", () => togglePlay());
+  header.stopButton.addEventListener("click", () => {
+    stopMusic();
+    playing = false;
+    paint();
   });
-  header.stopButton.addEventListener("click", () => stopMusic());
   header.loopButton.addEventListener("click", () => {
     updateMusicSong((song) => {
       song.loop = !song.loop;
@@ -128,6 +169,15 @@ export function mountMusicDisk(): MusicDisk {
     updateMusicSong((song) => {
       song.tempo = Math.min(200, song.tempo + 5);
     });
+  });
+  header.patDown.addEventListener("click", () => {
+    selectedPattern = Math.max(0, selectedPattern - 1);
+    paint();
+  });
+  header.patUp.addEventListener("click", () => {
+    const song = getMusicSong();
+    selectedPattern = Math.min(song.patterns.length - 1, selectedPattern + 1);
+    paint();
   });
   header.nameInput.addEventListener("input", () => {
     const value = header.nameInput.value.slice(0, 16);
@@ -149,7 +199,8 @@ export function mountMusicDisk(): MusicDisk {
   let frame = 0;
   const loop = () => {
     frame = requestAnimationFrame(loop);
-    paintPlayhead();
+    if (!musicPlayhead()) playing = false;
+    paint();
   };
 
   subscribeMusicSong(paint);
@@ -169,6 +220,7 @@ export function mountMusicDisk(): MusicDisk {
         cancelAnimationFrame(frame);
         frame = 0;
         stopMusic();
+        playing = false;
       }
     },
     repaintChrome() {
@@ -179,17 +231,28 @@ export function mountMusicDisk(): MusicDisk {
       const target = event.target;
       if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return false;
       if (event.key === " " || event.key === "Spacebar") {
-        void playMusicPreview();
+        togglePlay();
         return true;
       }
       if (event.key === "ArrowUp") {
-        selectedPattern = Math.max(0, selectedPattern - 1);
+        selectedStep = Math.max(0, selectedStep - 1);
         paint();
         return true;
       }
       if (event.key === "ArrowDown") {
-        const song = getMusicSong();
-        selectedPattern = Math.min(song.patterns.length - 1, selectedPattern + 1);
+        selectedStep = Math.min(MUSIC_STEPS - 1, selectedStep + 1);
+        paint();
+        return true;
+      }
+      if (event.key === "ArrowLeft") {
+        const idx = MUSIC_CHANNELS.indexOf(selectedChannel);
+        selectedChannel = MUSIC_CHANNELS[Math.max(0, idx - 1)] ?? selectedChannel;
+        paint();
+        return true;
+      }
+      if (event.key === "ArrowRight") {
+        const idx = MUSIC_CHANNELS.indexOf(selectedChannel);
+        selectedChannel = MUSIC_CHANNELS[Math.min(MUSIC_CHANNELS.length - 1, idx + 1)] ?? selectedChannel;
         paint();
         return true;
       }

@@ -1590,77 +1590,169 @@ body,
   flex-shrink: 0;
 }
 
-.beast2d-music-grid {
-  position: relative;
+.beast2d-music-body {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  flex-direction: column;
-  gap: calc(2px * var(--beast-scale));
+  gap: var(--music-gap);
   overflow: hidden;
 }
 
-.beast2d-music-row {
+.beast2d-music-piano {
+  flex: 0 0 calc(36px * var(--beast-scale));
   display: flex;
-  align-items: stretch;
-  gap: var(--music-gap);
-  flex: 1 1 0;
-  min-height: calc(var(--music-key-h) * 0.85);
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  border: calc(1px * var(--beast-scale)) solid #1f1424;
+  background: #3b2e3f;
+  padding: calc(2px * var(--beast-scale));
 }
 
-.beast2d-music-row-label {
-  flex: 0 0 calc(28px * var(--beast-scale));
-  font-size: calc(10px * var(--beast-scale));
+.beast2d-music-piano-key {
+  flex: 1 1 0;
+  min-height: calc(8px * var(--beast-scale));
+  border: calc(1px * var(--beast-scale)) solid #1f1424;
+  background: #f4ead2;
+  color: #1f1424;
+  font-size: calc(7px * var(--beast-scale));
+  padding: 0;
+  cursor: pointer;
+}
+
+.beast2d-music-piano-key.is-black {
+  background: #746678;
+  color: #f4ead2;
+}
+
+.beast2d-music-piano-key.is-active {
+  background: #7ab2d5;
+  color: #1f1424;
+}
+
+.beast2d-music-piano-octave {
+  font-size: calc(7px * var(--beast-scale));
+  line-height: 1;
+}
+
+.beast2d-music-workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.beast2d-music-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1px * var(--beast-scale));
+  min-width: min-content;
+}
+
+.beast2d-music-tracker-head,
+.beast2d-music-tracker-row {
+  display: grid;
+  grid-template-columns: calc(24px * var(--beast-scale)) 1fr;
+  gap: calc(2px * var(--beast-scale));
+  align-items: stretch;
+}
+
+.beast2d-music-step-label {
+  font-size: calc(9px * var(--beast-scale));
   color: #f4ead2;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  padding-right: calc(2px * var(--beast-scale));
 }
 
-.beast2d-music-steps {
-  flex: 1 1 auto;
+.beast2d-music-tracker-cols {
   display: grid;
-  grid-template-columns: repeat(16, 1fr);
+  grid-template-columns: repeat(4, minmax(calc(44px * var(--beast-scale)), 1fr));
   gap: calc(2px * var(--beast-scale));
-  min-width: 0;
+}
+
+.beast2d-music-col-head {
+  font-size: calc(9px * var(--beast-scale));
+  text-align: center;
+  padding: calc(2px * var(--beast-scale));
+  border: calc(1px * var(--beast-scale)) solid #1f1424;
+}
+
+.beast2d-music-col-lead {
+  color: #f7abcc;
+  background: #75273c;
+}
+
+.beast2d-music-col-bass {
+  color: #f1c766;
+  background: #8a5a44;
+}
+
+.beast2d-music-col-chords {
+  color: #7ab2d5;
+  background: #3a5b93;
+}
+
+.beast2d-music-col-drums {
+  color: #93be64;
+  background: #4a784d;
+}
+
+.beast2d-music-tracker-row.is-playing-row {
+  outline: calc(2px * var(--beast-scale)) solid #f1c766;
+  outline-offset: -1px;
 }
 
 .beast2d-music-cell {
   box-sizing: border-box;
-  padding: 0;
+  padding: calc(2px * var(--beast-scale));
   margin: 0;
   border: calc(1px * var(--beast-scale)) solid #1f1424;
   background: #3b2e3f;
   color: #f4ead2;
-  font-size: calc(8px * var(--beast-scale));
-  line-height: 1;
+  font-size: calc(9px * var(--beast-scale));
+  line-height: 1.1;
   cursor: pointer;
-  min-height: calc(var(--music-key-h) * 0.75);
+  min-height: calc(var(--music-key-h) * 0.65);
 }
 
-.beast2d-music-cell.is-on {
+.beast2d-music-cell.is-on.beast2d-music-col-lead {
   background: #e86c9a;
   color: #1f1424;
 }
 
-.beast2d-music-cell.is-playing-step {
-  box-shadow: inset 0 0 0 calc(2px * var(--beast-scale)) #f1c766;
+.beast2d-music-cell.is-on.beast2d-music-col-bass {
+  background: #e28649;
+  color: #1f1424;
 }
 
-.beast2d-music-playhead {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: calc(2px * var(--beast-scale));
-  margin-left: calc(28px * var(--beast-scale));
-  background: #f1c766;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateX(-50%);
-  z-index: 2;
+.beast2d-music-cell.is-on.beast2d-music-col-chords {
+  background: #3a5b93;
+  color: #f4ead2;
 }
 
-.beast2d-music-playhead.is-on {
-  opacity: 1;
+.beast2d-music-cell.is-on.beast2d-music-col-drums {
+  background: #4a784d;
+  color: #f4ead2;
+}
+
+.beast2d-music-cell.is-selected {
+  box-shadow: inset 0 0 0 calc(2px * var(--beast-scale)) #f7abcc;
+}
+
+.beast2d-music-pat {
+  display: flex;
+  align-items: center;
+  gap: calc(2px * var(--beast-scale));
+  flex-shrink: 0;
+}
+
+.beast2d-music-pat-readout {
+  font-size: calc(16px * var(--beast-scale));
+  min-width: calc(28px * var(--beast-scale));
+  text-align: center;
+  color: #f1c766;
 }
 
 .beast2d-editor-column-music .beast2d-music .beast2d-sfx-transport-btn {

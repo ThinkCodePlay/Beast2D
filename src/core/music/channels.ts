@@ -5,10 +5,17 @@ export const MUSIC_CHANNELS = ["sq1", "sq2", "tri", "noise"] as const;
 export type MusicChannelId = (typeof MUSIC_CHANNELS)[number];
 
 export const CHANNEL_LABELS: Record<MusicChannelId, string> = {
-  sq1: "SQ1",
-  sq2: "SQ2",
-  tri: "TRI",
-  noise: "NOZ",
+  sq1: "Lead",
+  sq2: "Bass",
+  tri: "Chords",
+  noise: "Drums",
+};
+
+export const CHANNEL_COLUMN_CLASS: Record<MusicChannelId, string> = {
+  sq1: "beast2d-music-col-lead",
+  sq2: "beast2d-music-col-bass",
+  tri: "beast2d-music-col-chords",
+  noise: "beast2d-music-col-drums",
 };
 
 /** Fixed wave per channel for the MVP tracker. */
@@ -24,7 +31,7 @@ export const NOTE_MAX = 36;
 
 export function noteToHz(note: number): number {
   if (note < NOTE_MIN) return 0;
-  const semitone = note + 48;
+  const semitone = 47 + note;
   return 440 * 2 ** ((semitone - 69) / 12);
 }
 
