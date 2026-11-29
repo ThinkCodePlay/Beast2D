@@ -46,8 +46,11 @@ import { clockText } from "./clock";
 import { paintEmptySlot, paintHomeFloppy, paintToolFloppy } from "./pixelArt";
 import { loadEditorCart } from "./editorCart";
 import { mountSfxDisk } from "./sfxPanel";
+import { mountMusicDisk } from "./musicPanel";
 import { getSfxBank } from "../core/sfx/bank";
 import { serializeSfxBank } from "../core/sfx/format";
+import { getMusicSong } from "../core/music/bank";
+import { serializeMusicSong } from "../core/music/format";
 
 const STORAGE_KEY = "beast2d-cart-script";
 const DEV_PING = "/__beast2d/dev";
@@ -304,6 +307,10 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
   editorColumn.append(sfxDisk.machine);
   sfxDisk.machine.hidden = true;
 
+  const musicDisk = mountMusicDisk();
+  editorColumn.append(musicDisk.machine);
+  musicDisk.machine.hidden = true;
+
   const previewColumn = document.createElement("div");
   previewColumn.className = "beast2d-preview-column";
   const sfxBankMount = document.createElement("div");
@@ -498,11 +505,13 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
   const syncEditorPanes = () => {
     const onEditorScreen = viewState.screen === "editor";
     const showSfx = onEditorScreen && viewState.activeTool === "SFX";
+    const showMusic = onEditorScreen && viewState.activeTool === "MUSIC";
     const showCode = onEditorScreen && viewState.activeTool === "CODE";
-    const showStub = onEditorScreen && !showCode && !showSfx;
+    const showStub = onEditorScreen && !showCode && !showSfx && !showMusic;
     codePanel.hidden = !showCode;
     stubPanel.hidden = !showStub;
     sfxDisk.machine.hidden = !showSfx;
+    musicDisk.machine.hidden = !showMusic;
     const sfxPreviewGame = showSfx && viewState.editorMode === "run";
     sfxBankMount.hidden = !showSfx || sfxPreviewGame;
     previewFrame.hidden = showSfx && !sfxPreviewGame;
@@ -511,6 +520,8 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     workspace.classList.toggle("beast2d-workspace-sfx-run", sfxPreviewGame);
     editorColumn.classList.toggle("beast2d-editor-column-sfx", showSfx);
     sfxDisk.setLive(showSfx);
+    musicDisk.setLive(showMusic);
+    editorColumn.classList.toggle("beast2d-editor-column-music", showMusic);
     if (showCode && viewState.editorMode === "code") {
       requestAnimationFrame(() => view.focus());
     }
@@ -532,7 +543,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     }
     breadcrumb.textContent = `BEAST2D OS > ${disk.title}`;
     const editorTool = viewState.activeTool;
-    saveButton.hidden = editorTool !== "CODE" && editorTool !== "SFX";
+    saveButton.hidden = editorTool !== "CODE" && editorTool !== "SFX" && editorTool !== "MUSIC";
     runButton.hidden = editorTool !== "CODE" && editorTool !== "SFX";
   };
 
@@ -560,6 +571,14 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
           ["↑↓", "slot"],
           ["C", "chip"],
           ["D", "dice"],
+          ["TAB", "next disk"],
+        ]);
+        return;
+      }
+      if (viewState.activeTool === "MUSIC") {
+        footer.innerHTML = hint([
+          ["SPACE", "play"],
+          ["↑↓", "pattern"],
           ["TAB", "next disk"],
         ]);
         return;
@@ -754,10 +773,18 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     },
     async saveSource() {
       if (!saveEnabled) return;
+      const editorTool = viewState.activeTool;
+      const musicWav =
+        editorTool === "MUSIC" ? await musicDisk.getBouncedWavBase64().catch(() => null) : undefined;
       const response = await fetch(SAVE_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: shell.getSource(), sfx: serializeSfxBank(getSfxBank()) }),
+        body: JSON.stringify({
+          source: shell.getSource(),
+          sfx: serializeSfxBank(getSfxBank()),
+          music: editorTool === "MUSIC" || editorTool === "CODE" ? serializeMusicSong(getMusicSong()) : undefined,
+          musicWav: musicWav ?? undefined,
+        }),
       });
       if (!response.ok) {
         shell.setError("Save failed");
@@ -866,6 +893,10 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
 
       if (viewState.screen === "editor") {
         if (viewState.activeTool === "SFX" && sfxDisk.handleKey(event)) {
+          event.preventDefault();
+          return;
+        }
+        if (viewState.activeTool === "MUSIC" && musicDisk.handleKey(event)) {
           event.preventDefault();
           return;
         }

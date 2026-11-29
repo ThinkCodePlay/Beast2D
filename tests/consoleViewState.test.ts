@@ -66,6 +66,7 @@ describe("console view state", () => {
   it("marks CODE and SFX as functional", () => {
     expect(isToolFunctional("CODE")).toBe(true);
     expect(isToolFunctional("SFX")).toBe(true);
+    expect(isToolFunctional("MUSIC")).toBe(true);
     expect(isToolFunctional("MAP")).toBe(false);
   });
 });

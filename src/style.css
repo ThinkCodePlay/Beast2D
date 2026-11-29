@@ -1489,3 +1489,183 @@ body,
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+
+/* MUSIC disk — chrome matches SFX board; reuses --sfx-* transport sprites */
+.beast2d-music[hidden] {
+  display: none !important;
+}
+
+.beast2d-music {
+  --music-gap: calc(4px * var(--beast-scale));
+  --music-pad: calc(8px * var(--beast-scale));
+  --music-key-scale: 1;
+  --music-key-w: var(--sfx-key-w, calc(32px * var(--beast-scale)));
+  --music-key-h: var(--sfx-key-h, calc(28px * var(--beast-scale)));
+  --music-lcd-max-w: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--music-gap);
+  box-sizing: border-box;
+  padding: var(--music-pad);
+  color: #f4ead2;
+  background: #746678;
+  border: calc(3px * var(--beast-scale)) solid #1f1424;
+  box-shadow:
+    inset calc(3px * var(--beast-scale)) calc(3px * var(--beast-scale)) 0 #746678,
+    inset calc(-3px * var(--beast-scale)) calc(-3px * var(--beast-scale)) 0 #3b2e3f;
+}
+
+.beast2d-music-top {
+  display: flex;
+  align-items: center;
+  gap: var(--music-gap);
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.beast2d-music-tempo {
+  display: flex;
+  align-items: center;
+  gap: calc(2px * var(--beast-scale));
+  flex-shrink: 0;
+}
+
+.beast2d-music-tempo-readout {
+  font-size: calc(16px * var(--beast-scale));
+  min-width: calc(28px * var(--beast-scale));
+  text-align: center;
+  color: #f1c766;
+}
+
+.beast2d-music-tempo-label {
+  font-size: calc(12px * var(--beast-scale));
+  color: #f4ead2;
+  opacity: 0.85;
+}
+
+.beast2d-music-plain-btn {
+  width: var(--music-key-w);
+  height: var(--music-key-h);
+  min-width: var(--music-key-w);
+  min-height: var(--music-key-h);
+  font-size: calc(10px * var(--beast-scale));
+  color: #1f1424;
+  background: #f4ead2;
+}
+
+.beast2d-music-bounce {
+  margin-left: auto;
+}
+
+.beast2d-music .beast2d-sfx-name-lcd {
+  flex: 1 1 auto;
+  min-width: calc(48px * var(--beast-scale));
+  max-width: var(--music-lcd-max-w);
+}
+
+.beast2d-music-chain-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--music-gap);
+  flex-shrink: 0;
+}
+
+.beast2d-music-pattern-row {
+  display: flex;
+  align-items: center;
+  gap: var(--music-gap);
+  flex-wrap: wrap;
+}
+
+.beast2d-music-section-label {
+  font-size: calc(10px * var(--beast-scale));
+  color: #f7abcc;
+  width: calc(32px * var(--beast-scale));
+  flex-shrink: 0;
+}
+
+.beast2d-music-grid {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--beast-scale));
+  overflow: hidden;
+}
+
+.beast2d-music-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--music-gap);
+  flex: 1 1 0;
+  min-height: calc(var(--music-key-h) * 0.85);
+}
+
+.beast2d-music-row-label {
+  flex: 0 0 calc(28px * var(--beast-scale));
+  font-size: calc(10px * var(--beast-scale));
+  color: #f4ead2;
+  display: flex;
+  align-items: center;
+}
+
+.beast2d-music-steps {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: calc(2px * var(--beast-scale));
+  min-width: 0;
+}
+
+.beast2d-music-cell {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  border: calc(1px * var(--beast-scale)) solid #1f1424;
+  background: #3b2e3f;
+  color: #f4ead2;
+  font-size: calc(8px * var(--beast-scale));
+  line-height: 1;
+  cursor: pointer;
+  min-height: calc(var(--music-key-h) * 0.75);
+}
+
+.beast2d-music-cell.is-on {
+  background: #e86c9a;
+  color: #1f1424;
+}
+
+.beast2d-music-cell.is-playing-step {
+  box-shadow: inset 0 0 0 calc(2px * var(--beast-scale)) #f1c766;
+}
+
+.beast2d-music-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(2px * var(--beast-scale));
+  margin-left: calc(28px * var(--beast-scale));
+  background: #f1c766;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.beast2d-music-playhead.is-on {
+  opacity: 1;
+}
+
+.beast2d-editor-column-music .beast2d-music .beast2d-sfx-transport-btn {
+  width: var(--music-key-w);
+  height: var(--music-key-h);
+  min-width: var(--music-key-w);
+  min-height: var(--music-key-h);
+}
