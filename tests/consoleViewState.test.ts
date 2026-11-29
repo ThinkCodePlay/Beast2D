@@ -63,10 +63,11 @@ describe("console view state", () => {
     expect(moveDiskSelection(moved, -99, 4).selectedDiskIndex).toBe(0);
   });
 
-  it("marks CODE, SFX, and SPRITE as functional", () => {
+  it("marks CODE, SFX, SPRITE, and MAP as functional", () => {
     expect(isToolFunctional("CODE")).toBe(true);
     expect(isToolFunctional("SFX")).toBe(true);
     expect(isToolFunctional("SPRITE")).toBe(true);
-    expect(isToolFunctional("MAP")).toBe(false);
+    expect(isToolFunctional("MAP")).toBe(true);
+    expect(isToolFunctional("MUSIC")).toBe(false);
   });
 });

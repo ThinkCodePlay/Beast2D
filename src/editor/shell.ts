@@ -47,6 +47,7 @@ import { paintEmptySlot, paintHomeFloppy, paintToolFloppy } from "./pixelArt";
 import { loadEditorCart } from "./editorCart";
 import { mountSfxDisk } from "./sfxPanel";
 import { mountSpriteDisk } from "./spritePanel";
+import { mountMapDisk } from "./mapPanel";
 import { getSfxBank } from "../core/sfx/bank";
 import { serializeSfxBank } from "../core/sfx/format";
 
@@ -54,6 +55,7 @@ const STORAGE_KEY = "beast2d-cart-script";
 const DEV_PING = "/__beast2d/dev";
 const SAVE_URL = "/__beast2d/save-cart";
 const SAVE_SPRITE_URL = "/__beast2d/save-sprite";
+const SAVE_MAP_URL = "/__beast2d/save-map";
 
 export type CartEditorOptions = {
   appRoot: HTMLElement;
@@ -308,6 +310,9 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
 
   const spriteDisk = mountSpriteDisk();
   editorColumn.append(spriteDisk.machine);
+
+  const mapDisk = mountMapDisk();
+  editorColumn.append(mapDisk.machine);
   spriteDisk.machine.hidden = true;
 
   const previewColumn = document.createElement("div");
@@ -342,6 +347,9 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     if (viewState.screen === "editor" && viewState.activeTool === "SPRITE") {
       spriteDisk.repaintChrome();
     }
+    if (viewState.screen === "editor" && viewState.activeTool === "MAP") {
+      mapDisk.repaintChrome();
+    }
   };
   const layoutPreview = () => {
     const fontScale = chromeFontScale(window.innerHeight, window.innerWidth);
@@ -363,6 +371,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       viewState.editorMode !== "run" &&
       (viewState.activeTool === "SFX" ||
         viewState.activeTool === "SPRITE" ||
+        viewState.activeTool === "MAP" ||
         viewState.activeTool === "MUSIC");
     let frameW: number;
     let frameH: number;
@@ -520,12 +529,14 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     const onEditorScreen = viewState.screen === "editor";
     const showSfx = onEditorScreen && viewState.activeTool === "SFX";
     const showSprite = onEditorScreen && viewState.activeTool === "SPRITE";
+    const showMap = onEditorScreen && viewState.activeTool === "MAP";
     const showCode = onEditorScreen && viewState.activeTool === "CODE";
-    const showStub = onEditorScreen && !showCode && !showSfx && !showSprite;
+    const showStub = onEditorScreen && !showCode && !showSfx && !showSprite && !showMap;
     codePanel.hidden = !showCode;
     stubPanel.hidden = !showStub;
     sfxDisk.machine.hidden = !showSfx;
     spriteDisk.machine.hidden = !showSprite;
+    mapDisk.machine.hidden = !showMap;
     const sfxPreviewGame = showSfx && viewState.editorMode === "run";
     sfxBankMount.hidden = !showSfx || sfxPreviewGame;
     previewFrame.hidden = showSfx && !sfxPreviewGame;
@@ -535,10 +546,14 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     const wideToolLayout =
       onEditorScreen &&
       viewState.editorMode !== "run" &&
-      (viewState.activeTool === "SFX" || viewState.activeTool === "SPRITE" || viewState.activeTool === "MUSIC");
+      (viewState.activeTool === "SFX" ||
+        viewState.activeTool === "SPRITE" ||
+        viewState.activeTool === "MAP" ||
+        viewState.activeTool === "MUSIC");
     workspace.classList.toggle("beast2d-workspace-wide-tool", wideToolLayout);
     editorColumn.classList.toggle("beast2d-editor-column-sfx", showSfx);
     sfxDisk.setLive(showSfx);
+    mapDisk.setLive(showMap);
     if (showCode && viewState.editorMode === "code") {
       requestAnimationFrame(() => view.focus());
     }
@@ -560,7 +575,8 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
     }
     breadcrumb.textContent = `BEAST2D OS > ${disk.title}`;
     const editorTool = viewState.activeTool;
-    saveButton.hidden = editorTool !== "CODE" && editorTool !== "SFX" && editorTool !== "SPRITE";
+    saveButton.hidden =
+      editorTool !== "CODE" && editorTool !== "SFX" && editorTool !== "SPRITE" && editorTool !== "MAP";
     runButton.hidden = editorTool !== "CODE" && editorTool !== "SFX";
   };
 
@@ -599,6 +615,15 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
           ["G", "fill"],
           ["I", "drop"],
           ["Z", "undo"],
+          ["TAB", "next disk"],
+        ]);
+        return;
+      }
+      if (viewState.activeTool === "MAP") {
+        footer.innerHTML = hint([
+          ["P", "pen"],
+          ["E", "erase"],
+          ["R", "rect"],
           ["TAB", "next disk"],
         ]);
         return;
@@ -811,6 +836,24 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
         }
         return;
       }
+      if (viewState.activeTool === "MAP") {
+        try {
+          const map = mapDisk.saveJson();
+          const response = await fetch(SAVE_MAP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ map }),
+          });
+          if (!response.ok) {
+            shell.setError("Map save failed");
+            return;
+          }
+          shell.clearError();
+        } catch {
+          shell.setError("Map save failed");
+        }
+        return;
+      }
       const response = await fetch(SAVE_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -850,6 +893,7 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
       }
 
       await spriteDisk.loadInitial();
+      await mapDisk.loadInitial();
 
       if (playOnly) {
         await playSelected();
@@ -929,6 +973,10 @@ export function mountCartEditor(options: CartEditorOptions): CartEditorShell {
           return;
         }
         if (viewState.activeTool === "SPRITE" && spriteDisk.handleKey(event)) {
+          event.preventDefault();
+          return;
+        }
+        if (viewState.activeTool === "MAP" && mapDisk.handleKey(event)) {
           event.preventDefault();
           return;
         }

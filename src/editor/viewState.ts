@@ -56,5 +56,5 @@ export function moveDiskSelection(state: ConsoleViewState, delta: number, diskCo
 }
 
 export function isToolFunctional(tool: ConsoleTool): boolean {
-  return tool === "CODE" || tool === "SFX" || tool === "SPRITE";
+  return tool === "CODE" || tool === "SFX" || tool === "SPRITE" || tool === "MAP";
 }
